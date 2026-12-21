@@ -1,10 +1,11 @@
-
+import authRoutes from "./routes/auth.routes.js";
+import profileRoutes from "./routes/profile.routes.js";
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { supabase } from "./config/supabase.js";
+import evalRoutes from "./routes/eval.routes.js";
+
 
 dotenv.config();
 
@@ -13,61 +14,14 @@ const PORT = Number(process.env.PORT || 5000);
 
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/profile", profileRoutes);
+app.use("/api/eval", evalRoutes);
 
-// Locate the official dataset folder
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataPath = path.resolve(__dirname, "../../data");
 
-// Restaurant data structure
-interface Restaurant {
-  id: string;
-  name: string;
-  city: string;
-  cuisine: string;
-  description: string;
-  lat: number;
-  lng: number;
-  rating: number;
-  open_hours: string;
-  is_open: boolean;
-  price_band: number;
-}
-
-// Dish data structure
-interface Dish {
-  id: string;
-  restaurant_id: string;
-  name: string;
-  veg_type: "veg" | "egg" | "nonveg";
-  jain_friendly: boolean;
-  spice_level: number;
-  allergens: string[];
-  price: number;
-  prep_minutes: number;
-  rating: number;
-}
-
-// Load the official dataset
-const restaurants: Restaurant[] = JSON.parse(
-  fs.readFileSync(
-    path.join(dataPath, "restaurants.json"),
-    "utf-8"
-  )
-);
-
-const dishes: Dish[] = JSON.parse(
-  fs.readFileSync(
-    path.join(dataPath, "dishes.json"),
-    "utf-8"
-  )
-);
-
-// Exclude untrusted restaurant descriptions
-// from API responses to reduce prompt injection risk
-function safeRestaurant(restaurant: Restaurant) {
-  const { description, ...safeData } = restaurant;
-  return safeData;
-}
+// Explicitly exclude untrusted restaurant descriptions.
+const restaurantColumns =
+  "id,name,city,cuisine,lat,lng,rating,open_hours,is_open,price_band";
 
 // Home API
 app.get("/", (req, res) => {
@@ -77,71 +31,129 @@ app.get("/", (req, res) => {
   });
 });
 
-// Health check API
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "healthy",
-    restaurants: restaurants.length,
-    dishes: dishes.length
-  });
+// Database health check
+app.get("/api/health", async (req, res) => {
+  try {
+    const [restaurants, dishes] = await Promise.all([
+      supabase
+        .from("restaurants")
+        .select("id", { count: "exact", head: true }),
+
+      supabase
+        .from("dishes")
+        .select("id", { count: "exact", head: true })
+    ]);
+
+    if (restaurants.error || dishes.error) {
+      throw new Error("Database health check failed");
+    }
+
+    res.json({
+      status: "healthy",
+      database: "connected",
+      restaurants: restaurants.count,
+      dishes: dishes.count
+    });
+  } catch (error) {
+    console.error("Health check failed:", error);
+
+    res.status(503).json({
+      status: "unhealthy",
+      database: "unavailable"
+    });
+  }
 });
 
 // Restaurant listing API
-app.get("/api/restaurants", (req, res) => {
-  const { city, cuisine } = req.query;
+app.get("/api/restaurants", async (req, res) => {
+  try {
+    const { city, cuisine } = req.query;
 
-  let results = restaurants.filter(
-    (restaurant) => restaurant.is_open
-  );
+    let query = supabase
+      .from("restaurants")
+      .select(restaurantColumns)
+      .eq("is_open", true);
 
-  if (typeof city === "string") {
-    results = results.filter(
-      (restaurant) =>
-        restaurant.city.toLowerCase() === city.toLowerCase()
-    );
+    if (typeof city === "string" && city.trim()) {
+      query = query.ilike("city", city.trim());
+    }
+
+    if (typeof cuisine === "string" && cuisine.trim()) {
+      query = query.ilike("cuisine", cuisine.trim());
+    }
+
+    const { data, error } = await query
+      .order("rating", { ascending: false })
+      .order("id", { ascending: true });
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    res.json({
+      count: data.length,
+      restaurants: data
+    });
+  } catch (error) {
+    console.error("Restaurant search failed:", error);
+
+    res.status(500).json({
+      error: "Unable to retrieve restaurants"
+    });
   }
-
-  if (typeof cuisine === "string") {
-    results = results.filter(
-      (restaurant) =>
-        restaurant.cuisine.toLowerCase() === cuisine.toLowerCase()
-    );
-  }
-
-  res.json({
-    count: results.length,
-    restaurants: results.map(safeRestaurant)
-  });
 });
 
 // Restaurant menu API
-app.get("/api/restaurants/:id/menu", (req, res) => {
-  const restaurant = restaurants.find(
-    (item) => item.id === req.params.id
-  );
+app.get("/api/restaurants/:id/menu", async (req, res) => {
+  try {
+    const restaurantId = req.params.id;
 
-  if (!restaurant) {
-    res.status(404).json({
-      error: "Restaurant not found"
+    const { data: restaurant, error: restaurantError } =
+      await supabase
+        .from("restaurants")
+        .select(restaurantColumns)
+        .eq("id", restaurantId)
+        .maybeSingle();
+
+    if (restaurantError) {
+      throw new Error(restaurantError.message);
+    }
+
+    if (!restaurant) {
+      res.status(404).json({
+        error: "Restaurant not found"
+      });
+      return;
+    }
+
+    const { data: menu, error: menuError } =
+      await supabase
+        .from("dishes")
+        .select("*")
+        .eq("restaurant_id", restaurantId)
+        .order("id", { ascending: true });
+
+    if (menuError) {
+      throw new Error(menuError.message);
+    }
+
+    res.json({
+      restaurant,
+      count: menu.length,
+      menu
     });
-    return;
+  } catch (error) {
+    console.error("Menu retrieval failed:", error);
+
+    res.status(500).json({
+      error: "Unable to retrieve menu"
+    });
   }
-
-  const menu = dishes.filter(
-    (dish) => dish.restaurant_id === restaurant.id
-  );
-
-  res.json({
-    restaurant: safeRestaurant(restaurant),
-    count: menu.length,
-    menu
-  });
 });
 
-// Start the backend server
+// Start server
 app.listen(PORT, "0.0.0.0", () => {
   console.log("Twiggy Genie Backend Started!");
   console.log(`Server: http://localhost:${PORT}`);
-  console.log(`Restaurants loaded: ${restaurants.length}`);
-  console.log(`Dishes loaded: ${dishes.length}`);
+  console.log("Database provider: Supabase PostgreSQL");
 });
