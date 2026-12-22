@@ -5,6 +5,8 @@ import cors from "cors";
 import dotenv from "dotenv";
 import { supabase } from "./config/supabase.js";
 import evalRoutes from "./routes/eval.routes.js";
+import searchRoutes from "./routes/search.routes.js";
+import cartRoutes from "./routes/cart.routes.js";
 
 
 dotenv.config();
@@ -17,6 +19,8 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/eval", evalRoutes);
+app.use("/api/search", searchRoutes);
+app.use("/api/cart", cartRoutes);
 
 
 // Explicitly exclude untrusted restaurant descriptions.
