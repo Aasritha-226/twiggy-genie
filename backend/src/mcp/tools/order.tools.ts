@@ -19,6 +19,8 @@ import {
     orderIdSchema,
     trackingResponseSchema,
 } from "../../services/tracking.service.js";
+import type { ExtractedRestrictions } from "../../utils/conversation-safety.js";
+import { assertCartMeetsConversationRestrictions } from "../../services/restriction-guard.service.js";
 
 
 // =====================================================
@@ -89,7 +91,8 @@ function failure(error: unknown) {
 
 export function registerOrderTools(
     server: McpServer,
-    userId: string
+    userId: string,
+    restrictions: ExtractedRestrictions = { allergens: [], diet: null }
 ): void {
 
 
@@ -128,6 +131,7 @@ export function registerOrderTools(
         async () => {
 
             try {
+                await assertCartMeetsConversationRestrictions(userId, restrictions);
 
                 const result = await previewOrder(userId);
 
@@ -237,6 +241,7 @@ export function registerOrderTools(
         async ({ confirmation_id }) => {
 
             try {
+                await assertCartMeetsConversationRestrictions(userId, restrictions);
 
                 const result = await placeOrder(
                     userId,

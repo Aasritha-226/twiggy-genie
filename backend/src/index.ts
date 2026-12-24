@@ -9,13 +9,28 @@ import evalRoutes from "./routes/eval.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
 import orderRoutes from "./routes/order.routes.js";
+import approvalRoutes from "./routes/approval.routes.js";
+import { rateLimit } from "express-rate-limit";
+import chatRoutes from "./routes/chat.routes.js";
+import groupOrderRoutes from "./routes/group-order.routes.js";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
 
 dotenv.config();
 
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
+if (process.env.NODE_ENV === "production") app.set("trust proxy", 1);
 
-app.use(cors());
+const allowedOrigins = (process.env.CORS_ORIGINS || process.env.MCP_ALLOWED_ORIGINS || "http://localhost:3000")
+  .split(",").map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) callback(null, true);
+    else callback(new Error("Origin is not allowed"));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/profile", profileRoutes);
@@ -23,8 +38,10 @@ app.use("/api/eval", evalRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
-app.use("/api/orders", orderRoutes);
-app.use("/mcp", mcpRoutes);
+app.use("/api/groups", groupOrderRoutes);
+app.use("/mcp", rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }), mcpRoutes);
+app.use("/api/approval", approvalRoutes);
+app.use("/api/chat", chatRoutes);
 
 
 
@@ -160,6 +177,10 @@ app.get("/api/restaurants/:id/menu", async (req, res) => {
     });
   }
 });
+
+// Serve the bundled static client from the same origin for local walkthroughs.
+const frontendPath = resolve(dirname(fileURLToPath(import.meta.url)), "../../frontend");
+app.use("/app", express.static(frontendPath, { index: "index.html" }));
 
 // Start server
 app.listen(PORT, "0.0.0.0", () => {

@@ -13,6 +13,8 @@ import {
     cartSnapshotSchema,
     CartError,
 } from "../../services/cart.service.js";
+import type { ExtractedRestrictions } from "../../utils/conversation-safety.js";
+import { assertCartMeetsConversationRestrictions } from "../../services/restriction-guard.service.js";
 
 
 // =====================================================
@@ -90,7 +92,8 @@ function cartFailure(error: unknown) {
 
 export function registerCartTools(
     server: McpServer,
-    userId: string
+    userId: string,
+    restrictions: ExtractedRestrictions = { allergens: [], diet: null }
 ): void {
 
     // -------------------------------------------------
@@ -167,6 +170,7 @@ export function registerCartTools(
 
         async ({ dish_id, quantity }) => {
             try {
+                await assertCartMeetsConversationRestrictions(userId, restrictions, dish_id);
                 return cartSuccess(
                     await addToCart(
                         userId,
@@ -214,6 +218,7 @@ export function registerCartTools(
 
         async ({ dish_id, quantity }) => {
             try {
+                await assertCartMeetsConversationRestrictions(userId, restrictions);
                 return cartSuccess(
                     await updateCartItem(
                         userId,

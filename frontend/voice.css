@@ -1,0 +1,1 @@
+.voice-button{flex:none;width:38px;height:38px;border:1px solid var(--line);background:#f7f8f3;border-radius:8px;cursor:pointer}.voice-button.listening{background:#ffebe6;border-color:#e9a998;animation:voice-pulse 1s infinite alternate}@keyframes voice-pulse{to{box-shadow:0 0 0 5px #e9a99833}}

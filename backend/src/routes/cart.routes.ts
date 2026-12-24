@@ -12,6 +12,8 @@ import {
     clearCart,
     CartError
 } from "../services/cart.service.js";
+import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
+import { assertCartMeetsConversationRestrictions, RestrictionGuardError } from "../services/restriction-guard.service.js";
 
 const router = Router();
 
@@ -56,6 +58,10 @@ function handleCartError(
     error: unknown,
     res: Response
 ): void {
+    if (error instanceof RestrictionGuardError) {
+        res.status(error.statusCode).json({ error: error.message, code: error.code });
+        return;
+    }
     if (error instanceof CartError) {
         res.status(error.statusCode).json({
             error: error.message,
@@ -137,6 +143,8 @@ router.post("/items", async (req, res) => {
             return;
         }
 
+        const restrictions = await getConversationRestrictions(userId, req.header("x-genie-conversation-id"));
+        await assertCartMeetsConversationRestrictions(userId, restrictions, parsed.data.dish_id);
         const cart = await addToCart(
             userId,
             parsed.data.dish_id,
@@ -187,6 +195,8 @@ router.patch("/items/:dishId", async (req, res) => {
             return;
         }
 
+        const restrictions = await getConversationRestrictions(userId, req.header("x-genie-conversation-id"));
+        await assertCartMeetsConversationRestrictions(userId, restrictions);
         const cart = await updateCartItem(
             userId,
             params.data.dishId,

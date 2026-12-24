@@ -3,6 +3,9 @@ import { Router, Request, Response } from "express";
 import { z } from "zod";
 
 import { requireAuth } from "../middleware/auth.middleware.js";
+import { supabase } from "../config/supabase.js";
+import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
+import { assertCartMeetsConversationRestrictions, RestrictionGuardError } from "../services/restriction-guard.service.js";
 
 import {
     previewOrder,
@@ -73,6 +76,10 @@ function handleOrderError(
     error: unknown,
     res: Response
 ): void {
+    if (error instanceof RestrictionGuardError) {
+        res.status(error.statusCode).json({ error: error.message, code: error.code });
+        return;
+    }
     if (error instanceof OrderError) {
         res.status(error.statusCode).json({
             error: error.message,
@@ -113,6 +120,7 @@ router.post("/preview", async (req, res) => {
         }
 
         const userId = getUserId(req);
+        await assertCartMeetsConversationRestrictions(userId, await getConversationRestrictions(userId, req.header("x-genie-conversation-id")));
 
         const preview = await previewOrder(userId);
 
@@ -182,6 +190,18 @@ router.post("/place", async (req, res) => {
         }
 
         const userId = getUserId(req);
+        await assertCartMeetsConversationRestrictions(userId, await getConversationRestrictions(userId, req.header("x-genie-conversation-id")));
+
+        // This route is called after an authenticated customer explicitly
+        // approves the preview in the checkout interface.
+        const { error: approvalError } = await supabase.rpc(
+            "record_initial_approval",
+            { p_user_id: userId, p_confirmation_id: parsed.data.confirmation_id }
+        );
+        if (approvalError) {
+            res.status(409).json({ error: "Please review the current order preview again", code: "INITIAL_APPROVAL_FAILED" });
+            return;
+        }
 
         const order = await placeOrder(
             userId,

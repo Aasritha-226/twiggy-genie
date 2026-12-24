@@ -10,6 +10,7 @@ import { registerSearchTools } from
 
 import { registerOrderTools } from
     "./tools/order.tools.js";
+import type { ExtractedRestrictions } from "../utils/conversation-safety.js";
 
 
 // =====================================================
@@ -17,7 +18,8 @@ import { registerOrderTools } from
 // =====================================================
 
 export function createMcpServer(
-    userId: string
+    userId: string,
+    restrictions: ExtractedRestrictions = { allergens: [], diet: null }
 ): McpServer {
 
     if (!userId) {
@@ -82,13 +84,13 @@ export function createMcpServer(
 
 
     // Register search and menu tools
-    registerSearchTools(server, userId);
+    registerSearchTools(server, userId, restrictions);
 
     // Register cart management tools
-    registerCartTools(server, userId);
+    registerCartTools(server, userId, restrictions);
 
     // Register checkout and tracking tools
-    registerOrderTools(server, userId);
+    registerOrderTools(server, userId, restrictions);
 
 
     return server;

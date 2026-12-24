@@ -14,6 +14,7 @@ import type {
   Diet,
   VegType
 } from "../utils/food-safety.js";
+import { mergeDietRestrictions } from "../utils/conversation-safety.js";
 
 // ==========================================
 // TYPES
@@ -123,7 +124,8 @@ async function getCustomerProfile(
 
 export async function searchRestaurants(
   userId: string,
-  filters: SearchFilters = {}
+  filters: SearchFilters = {},
+  conversationRestrictions: { allergens: string[]; diet: Diet | null } = { allergens: [], diet: null }
 ) {
   const profile = await getCustomerProfile(userId);
 
@@ -162,13 +164,14 @@ export async function searchRestaurants(
     ...new Set(
       [
         ...profile.allergens,
-        ...(filters.exclude_allergens ?? [])
+        ...(filters.exclude_allergens ?? []),
+        ...conversationRestrictions.allergens
       ].map(normalizeAllergen)
     )
   ];
 
   const safetyProfile = {
-    diet: profile.diet,
+    diet: conversationRestrictions.diet ? mergeDietRestrictions(profile.diet, conversationRestrictions.diet) : profile.diet,
     allergens: restrictedAllergens
   };
 

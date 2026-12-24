@@ -18,6 +18,7 @@ import {
     menuResponseSchema,
     MenuError,
 } from "../../services/menu.service.js";
+import type { ExtractedRestrictions } from "../../utils/conversation-safety.js";
 
 
 // =====================================================
@@ -161,7 +162,8 @@ function failure(message: string, code: string) {
 
 export function registerSearchTools(
     server: McpServer,
-    userId: string
+    userId: string,
+    restrictions: ExtractedRestrictions = { allergens: [], diet: null }
 ): void {
 
     // -------------------------------------------------
@@ -210,7 +212,8 @@ export function registerSearchTools(
 
                 const result = await searchRestaurants(
                     userId,
-                    parsed.data
+                    parsed.data,
+                    restrictions
                 );
 
                 return success(

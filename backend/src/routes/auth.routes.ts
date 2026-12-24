@@ -60,6 +60,17 @@ router.post("/signup", authLimiter, async (req, res) => {
       return;
     }
 
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .upsert({
+        id: data.user.id,
+        full_name,
+      }, { onConflict: "id", ignoreDuplicates: true });
+    if (profileError) {
+      res.status(500).json({ error: "Unable to initialize user profile" });
+      return;
+    }
+
     res.status(201).json({
       message: data.session
         ? "Registration successful"

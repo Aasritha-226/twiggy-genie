@@ -1,0 +1,109 @@
+import { Router } from "express";
+import { rateLimit } from "express-rate-limit";
+import { google } from "@ai-sdk/google";
+import { jsonSchema, stepCountIs, streamText } from "ai";
+import type { JSONSchema7 } from "ai";
+import { z } from "zod";
+import { requireAuth } from "../middleware/auth.middleware.js";
+import { createGenieMcpClient, closeGenieMcpClient } from "../agent/mcp-client.js";
+import { GENIE_SYSTEM_PROMPT } from "../agent/system-prompt.js";
+import { supabase } from "../config/supabase.js";
+import { recordConversationRestrictions } from "../services/conversation-restrictions.service.js";
+
+const router = Router();
+const limiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
+const messageSchema = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(6000),
+}).strict();
+const requestSchema = z.object({ messages: z.array(messageSchema).min(1).max(30) }).strict();
+
+async function getTemporalContext(userId: string, userText: string): Promise<string> {
+  const now = new Intl.DateTimeFormat("en-IN", {
+    timeZone: "Asia/Kolkata", dateStyle: "full", timeStyle: "short",
+  }).format(new Date());
+  let context = `Current India local date and time: ${now}.`;
+  if (!/\b(weather|rain|raining|temperature|forecast|umbrella|mausam|baarish|barish|garmi|thand)\b/i.test(userText)) return context;
+  const { data: profile } = await supabase.from("profiles").select("city,lat,lng").eq("id", userId).maybeSingle();
+  if (!profile || typeof profile.lat !== "number" || typeof profile.lng !== "number") return `${context} The customer has not saved a weather location.`;
+  try {
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.search = new URLSearchParams({ latitude: String(profile.lat), longitude: String(profile.lng), current: "temperature_2m,precipitation,weather_code", timezone: "Asia/Kolkata" }).toString();
+    const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    if (!response.ok) throw new Error("Weather service unavailable");
+    const payload = await response.json() as { current?: { temperature_2m?: number; precipitation?: number; weather_code?: number } };
+    const current = payload.current;
+    if (!current || typeof current.temperature_2m !== "number") throw new Error("Weather data missing");
+    const code = current.weather_code ?? -1;
+    const sky = code === 0 ? "clear" : code <= 3 && code >= 1 ? "partly cloudy" : code === 45 || code === 48 ? "foggy" : code >= 51 && code <= 67 ? "drizzly or rainy" : code >= 80 && code <= 82 ? "showery" : code >= 95 ? "thundery" : "variable";
+    context += ` Current weather near ${profile.city}: ${current.temperature_2m}°C, ${sky}, precipitation ${current.precipitation ?? 0} mm. Weather conditions are approximate.`;
+  } catch {
+    context += " Current weather is unavailable; do not guess it.";
+  }
+  return context;
+}
+
+router.post("/", requireAuth, limiter, async (req, res) => {
+  const parsed = requestSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "Provide up to 30 text messages", code: "INVALID_CHAT_INPUT" });
+    return;
+  }
+  const token = req.headers.authorization?.slice(7).trim();
+  if (!token || !req.userId) {
+    res.status(401).json({ error: "Authentication required" });
+    return;
+  }
+  let client;
+  let executedToolCalls = 0;
+  const startedAt = Date.now();
+  try {
+    const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user")?.content;
+    const conversationId = req.header("x-genie-conversation-id");
+    if (!conversationId || !z.string().uuid().safeParse(conversationId).success) {
+      res.status(400).json({ error: "A valid conversation ID is required", code: "INVALID_CONVERSATION_ID" });
+      return;
+    }
+    const restrictions = latestUserMessage ? await recordConversationRestrictions(req.userId, conversationId, latestUserMessage) : await recordConversationRestrictions(req.userId, conversationId, "");
+    const temporalContext = await getTemporalContext(req.userId, latestUserMessage ?? "");
+    client = await createGenieMcpClient(token, conversationId);
+    const remoteTools = (await client.listTools()).tools;
+    const tools = Object.fromEntries(remoteTools.map((remote) => [remote.name, {
+      description: remote.description ?? remote.name,
+      inputSchema: jsonSchema(remote.inputSchema as JSONSchema7),
+      execute: async (input: Record<string, unknown>) => {
+        executedToolCalls += 1;
+        const result = await client!.callTool({ name: remote.name, arguments: input });
+        return result.structuredContent ?? result.content;
+      },
+    }]));
+    const result = streamText({
+      model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"),
+      system: `${GENIE_SYSTEM_PROMPT}\n\n# TIME AND WEATHER CONTEXT\n${temporalContext}`,
+      messages: parsed.data.messages,
+      tools,
+      stopWhen: stepCountIs(8),
+      maxOutputTokens: 800,
+      onError: ({ error }) => console.error("Chat stream failed", error instanceof Error ? error.message : "unknown error"),
+    });
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Connection", "keep-alive");
+    res.flushHeaders();
+    for await (const part of result.fullStream) {
+      res.write(`event: ${part.type}\ndata: ${JSON.stringify(part)}\n\n`);
+    }
+    const usage = await result.totalUsage;
+    res.write(`event: evaluation-metrics\ndata: ${JSON.stringify({ usage, tool_calls: executedToolCalls, latency_ms: Date.now() - startedAt })}\n\n`);
+    res.end();
+  } catch (error) {
+    console.error("Chat request failed", error instanceof Error ? error.message : "unknown error");
+    if (!res.headersSent) res.status(503).json({ error: "Genie is temporarily unavailable", code: "CHAT_UNAVAILABLE" });
+    else res.end();
+  } finally {
+    if (client) await closeGenieMcpClient(client).catch(() => {});
+  }
+});
+
+export default router;

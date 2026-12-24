@@ -12,6 +12,8 @@ import { createMcpServer } from
 
 import { validateMcpOrigin } from
     "../middleware/mcp-security.middleware.js";
+import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
+import { z } from "zod";
 
 const router = Router();
 
@@ -35,7 +37,19 @@ router.post("/", async (req, res) => {
         return;
     }
 
-    const server = createMcpServer(req.userId);
+    const conversationId = req.header("x-genie-conversation-id");
+    if (conversationId && !z.string().uuid().safeParse(conversationId).success) {
+        res.status(400).json({ error: "Invalid conversation ID" });
+        return;
+    }
+    let restrictions;
+    try {
+        restrictions = await getConversationRestrictions(req.userId, conversationId);
+    } catch {
+        res.status(503).json({ error: "Could not load conversation restrictions" });
+        return;
+    }
+    const server = createMcpServer(req.userId, restrictions);
 
     const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,

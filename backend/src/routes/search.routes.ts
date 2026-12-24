@@ -10,6 +10,7 @@ import {
   searchRestaurants,
   SearchError
 } from "../services/search.service.js";
+import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
 
 const router = Router();
 
@@ -130,7 +131,8 @@ router.post("/", requireAuth, async (req, res) => {
 
     const results = await searchRestaurants(
       req.userId,
-      parsed.data
+      parsed.data,
+      await getConversationRestrictions(req.userId, req.header("x-genie-conversation-id"))
     );
 
     res.setHeader("Cache-Control", "no-store");

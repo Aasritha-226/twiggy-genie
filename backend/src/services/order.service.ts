@@ -389,6 +389,30 @@ export async function confirmHighValueOrder(
     userId: string,
     confirmationId: string
 ): Promise<ExtraConfirmation> {
+    const { data: confirmation, error: lookupError } = await supabase
+        .from("order_confirmations")
+        .select("initial_approved_at,requires_extra_confirmation,expires_at,consumed_at,invalidated_at")
+        .eq("id", confirmationId)
+        .eq("user_id", userId)
+        .maybeSingle();
+    if (lookupError || !confirmation) {
+        throw new OrderError("Order confirmation not found", 404, "CONFIRMATION_NOT_FOUND");
+    }
+    if (!confirmation.initial_approved_at) {
+        throw new OrderError("The first customer approval is required", 409, "INITIAL_APPROVAL_REQUIRED");
+    }
+    if (!confirmation.requires_extra_confirmation) {
+        throw new OrderError("This order does not require additional confirmation", 409, "EXTRA_CONFIRMATION_NOT_REQUIRED");
+    }
+    if (confirmation.consumed_at) {
+        throw new OrderError("This confirmation has already been used", 409, "CONFIRMATION_ALREADY_USED");
+    }
+    if (confirmation.invalidated_at) {
+        throw new OrderError("Confirmation is no longer valid. Request a new preview", 409, "CONFIRMATION_INVALIDATED");
+    }
+    if (new Date(confirmation.expires_at).getTime() <= Date.now()) {
+        throw new OrderError("Confirmation expired. Request a new order preview", 410, "CONFIRMATION_EXPIRED");
+    }
     const { data, error } = await supabase.rpc(
         "confirm_high_value_order",
         {
@@ -416,6 +440,31 @@ export async function placeOrder(
     userId: string,
     confirmationId: string
 ): Promise<PlacedOrder> {
+    // Require an approval timestamp written by an authenticated checkout
+    // action before either the API or MCP tool can reach the order RPC.
+    const { data: confirmation, error: approvalLookupError } = await supabase
+        .from("order_confirmations")
+        .select("initial_approved_at,expires_at,consumed_at,invalidated_at")
+        .eq("id", confirmationId)
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (approvalLookupError || !confirmation) {
+        throw new OrderError("Order confirmation not found", 404, "CONFIRMATION_NOT_FOUND");
+    }
+    if (!confirmation.initial_approved_at) {
+        throw new OrderError("Explicit customer approval is required", 409, "INITIAL_APPROVAL_REQUIRED");
+    }
+    if (confirmation.consumed_at) {
+        throw new OrderError("This confirmation has already been used", 409, "CONFIRMATION_ALREADY_USED");
+    }
+    if (confirmation.invalidated_at) {
+        throw new OrderError("Confirmation is no longer valid. Request a new preview", 409, "CONFIRMATION_INVALIDATED");
+    }
+    if (new Date(confirmation.expires_at).getTime() <= Date.now()) {
+        throw new OrderError("Confirmation expired. Request a new order preview", 410, "CONFIRMATION_EXPIRED");
+    }
+
     const { data, error } = await supabase.rpc(
         "place_order",
         {
