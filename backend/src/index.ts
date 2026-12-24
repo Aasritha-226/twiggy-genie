@@ -7,7 +7,7 @@ import { supabase } from "./config/supabase.js";
 import evalRoutes from "./routes/eval.routes.js";
 import searchRoutes from "./routes/search.routes.js";
 import cartRoutes from "./routes/cart.routes.js";
-
+import orderRoutes from "./routes/order.routes.js";
 
 dotenv.config();
 
@@ -21,6 +21,9 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/eval", evalRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/orders", orderRoutes);
+
+
 
 
 // Explicitly exclude untrusted restaurant descriptions.
