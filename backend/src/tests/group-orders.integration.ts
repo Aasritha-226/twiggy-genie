@@ -52,15 +52,33 @@ const added = await json(`/api/groups/${created.data.group_id}/items`, participa
 check(added.status === 200 && added.data.item_count === 2, "participant can add a safe shared item");
 const observed = await json(`/api/groups/${created.data.group_id}`, owner);
 check(observed.data.items.length === 1 && observed.data.items[0].quantity === 2, "shared cart state is visible to other group members");
-const memberCheckout = await json(`/api/groups/${created.data.group_id}/checkout`, participant, "POST", {});
+const memberCheckout = await json(`/api/groups/${created.data.group_id}/checkout`, participant, "POST", {}, { "X-Genie-Conversation-Id": randomUUID() });
 check(memberCheckout.status === 403, "participant cannot authorize group checkout");
 const ownerCart = await json("/api/cart", owner);
 check(ownerCart.data.item_count === 0, "owner personal cart remains untouched before authorized checkout");
-const checkout = await json(`/api/groups/${created.data.group_id}/checkout`, owner, "POST", {});
-check(checkout.status === 200 && checkout.data.imported_items === 1, "owner checkout imports shared cart into standard approval flow");
+const checkoutConversation = randomUUID();
+const checkoutHeaders = { "X-Genie-Conversation-Id": checkoutConversation };
+const checkoutResults = await Promise.all([
+  json(`/api/groups/${created.data.group_id}/checkout`, owner, "POST", {}, checkoutHeaders),
+  json(`/api/groups/${created.data.group_id}/checkout`, owner, "POST", {}, checkoutHeaders),
+]);
+check(checkoutResults.filter(result => result.status === 200).length === 1 && checkoutResults.filter(result => result.status === 409).length === 1, "concurrent owner checkout transfers group cart exactly once");
 const cartAfter = await json("/api/cart", owner);
 check(cartAfter.data.item_count === 2, "standard owner cart contains shared quantities for order preview");
+const sameConversationAdd = await json("/api/cart/items", owner, "POST", { dish_id: peanutDish.dish_id, quantity: 1 }, checkoutHeaders);
+check(sameConversationAdd.status === 409, "group participant restrictions also protect owner cart changes in the checkout conversation");
+const newConversation = randomUUID();
+const unsafeCartAdd = await json("/api/cart/items", owner, "POST", { dish_id: peanutDish.dish_id, quantity: 1 }, { "X-Genie-Conversation-Id": newConversation });
+check(unsafeCartAdd.status === 200, "isolated owner can mutate personal cart from a new conversation for final SQL guard test");
+const preview = await json("/api/orders/preview", owner, "POST", {}, { "X-Genie-Conversation-Id": newConversation });
+check(preview.status === 200 && typeof preview.data.confirmation_id === "string", "owner can preview the transferred cart in a different conversation");
+let finalPlace = await json("/api/orders/place", owner, "POST", { confirmation_id: preview.data.confirmation_id }, { "X-Genie-Conversation-Id": newConversation });
+if (finalPlace.status === 409 && finalPlace.data.code === "EXTRA_CONFIRMATION_REQUIRED") {
+  const extra = await json("/api/orders/confirm-extra", owner, "POST", { confirmation_id: preview.data.confirmation_id });
+  check(extra.status === 200, "high-value owner confirmation is recorded before final participant-restriction assertion");
+  finalPlace = await json("/api/orders/place", owner, "POST", { confirmation_id: preview.data.confirmation_id }, { "X-Genie-Conversation-Id": newConversation });
+}
+check(finalPlace.status === 409 && finalPlace.data.code === "GROUP_ALLERGEN_RESTRICTION", "final atomic SQL placement still rejects a dish forbidden to a group participant after conversation ID changes");
 const locked = await json(`/api/groups/${created.data.group_id}/items`, participant, "POST", { dish_id: safeDish.dish_id, quantity: 1 });
 check(locked.status === 409, "group cart is frozen after owner starts checkout");
-console.log(JSON.stringify({ assertions: passed, status: "passed", fresh_accounts: 3, data_deleted: false }));
 console.log(JSON.stringify({ assertions: passed, status: "passed", fresh_accounts: 3, data_deleted: false }));

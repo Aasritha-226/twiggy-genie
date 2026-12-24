@@ -45,7 +45,7 @@ router.patch("/:groupId/items/:dishId", async (req, res) => {
 });
 
 router.post("/:groupId/checkout", async (req, res) => {
-  try { const id = groupIdSchema.parse(req.params.groupId); z.object({}).strict().parse(req.body ?? {}); const result = await checkoutGroupOrder(userId(req), id); res.status(200).json(result); }
+  try { const id = groupIdSchema.parse(req.params.groupId); z.object({}).strict().parse(req.body ?? {}); const conversationId = z.string().uuid().parse(req.header("x-genie-conversation-id")); const result = await checkoutGroupOrder(userId(req), id, conversationId); res.status(200).json(result); }
   catch (error) { if (error instanceof z.ZodError) res.status(400).json({ error: "Invalid group checkout input" }); else fail(error, res); }
 });
 

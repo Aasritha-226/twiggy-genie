@@ -13,6 +13,7 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
   try {
     await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
     await page.goto(`${base}/app/`);
+    if (!(await page.locator("#chat-send").isDisabled()) || !(await page.locator("#profile-budget").isDisabled())) throw new Error("Protected controls should be disabled while signed out");
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.locator("#auth-email").fill(email);
     await page.locator("#auth-password").fill(password);
@@ -21,6 +22,7 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     const savedProfile = await page.evaluate(async () => fetch("/api/profile", { headers: { Authorization: `Bearer ${localStorage.getItem("genie-token")}` } }).then(response => response.json()));
     await page.waitForFunction(diet => document.querySelector("#profile-diet")?.value === diet, savedProfile.diet);
     if ((await page.locator("#profile-allergens").inputValue()) !== (savedProfile.allergens || []).join(", ")) throw new Error("Saved allergy preferences did not load into the profile form");
+    if ((await page.locator("#profile-budget").inputValue()) !== String(savedProfile.budget ?? "")) throw new Error("Saved budget preference did not load into the profile form");
     await page.locator("#voice-replies").click();
     if (await page.locator("#voice-replies").getAttribute("aria-pressed") !== "true") throw new Error("Voice reply setting did not toggle");
     await page.locator("#voice-replies").click();
@@ -35,6 +37,14 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     await page.locator("#group-state").getByText("Owner").waitFor();
     await page.locator(".food-card [data-group-add]").first().click();
     await page.locator("#group-cart .group-item").first().waitFor();
+    const authHeaders = await page.evaluate(() => ({ Authorization: `Bearer ${localStorage.getItem("genie-token")}`, "X-Genie-Conversation-Id": sessionStorage.getItem("genie-conversation-id") }));
+    const ownerCart = await page.evaluate(headers => fetch("/api/cart", { headers }).then(response => response.json()), authHeaders);
+    for (const item of ownerCart.items || []) {
+      const removed = await page.evaluate(({ headers, dishId }) => fetch(`/api/cart/items/${dishId}`, { method: "DELETE", headers }).then(result => result.ok), { headers: authHeaders, dishId: item.dish_id });
+      if (!removed) throw new Error("Could not empty the isolated owner's personal cart before group checkout");
+    }
+    await page.locator("#group-checkout").click();
+    await page.locator("#preview").getByText("Order preview").waitFor();
 
     if (process.env.E2E_CHAT === "1") {
       await page.locator("#chat-input").fill("Find a vegetarian dinner, no peanuts");
@@ -44,14 +54,17 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
       await page.locator("#chat-input").fill("make the first one two");
       await page.locator("#chat-send").click();
       await page.waitForFunction(() => !document.querySelector("#chat-send")?.disabled, { timeout: 60_000 });
-      if ((await page.locator(".chat-tool").count()) === 0) throw new Error("Streaming chat did not show MCP tool activity");
+      if ((await page.locator(".chat-tool-row").count()) === 0) throw new Error("Streaming chat did not show MCP tool activity");
+      if ((await page.locator(".user-bubble").count()) < 2) throw new Error("Chat did not render the user's multi-turn message bubbles");
     }
 
     if (process.env.E2E_ALLOW_ORDERS === "1") {
-      page.on("dialog", dialog => dialog.accept());
+      const dialogs = [];
+      page.on("dialog", async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });
       await page.locator("#preview-btn").click();
       await page.locator("#approve").click();
       await page.getByRole("button", { name: "Track order" }).waitFor({ timeout: 20_000 });
+      if (!dialogs.some(text => /approve this simulated order/i.test(text))) throw new Error("Normal order did not request explicit approval");
       await page.getByRole("button", { name: "Track order" }).click();
       await page.getByRole("button", { name: "Cancel order" }).click();
       await page.getByText("CANCELLED").waitFor();
@@ -73,6 +86,7 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
       await page.locator("#preview-btn").click();
       await page.locator("#approve").click();
       await page.getByRole("button", { name: "Track order" }).waitFor({ timeout: 20_000 });
+      if (dialogs.filter(text => /approve|confirm/i.test(text)).length < 3) throw new Error("High-value order did not request a separate second approval");
       await page.getByRole("button", { name: "Cancel order" }).click();
       await page.getByText("CANCELLED").waitFor();
     }

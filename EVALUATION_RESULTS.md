@@ -34,4 +34,6 @@ The zero-violation value is the runner’s recorded value, not independently ver
 - Configured `gemini-3.5-flash-lite` connectivity succeeded in one prior 20-token request.
 - All 12 authenticated MCP tools were previously exercised in the fresh-account integration (38 assertions at that time).
 - The no-call estimate and original paid run are in `EVALUATION_RESULTS.json`; `EVALUATION_AUDIT.json` contains the strict/fallback/unverified intent IDs and evidence limits.
-- The evaluation runner should be enhanced to retain tool names, structured tool results and full assistant turns before the next paid batch.
+- `EVALUATION_RESULTS.v2.json` is the output target for the corrected evidence runner. Each case stores actual tool names/arguments/results/status/duration, cart before/after, order events, deterministic diet/allergen/budget/clarification/approval checks, token usage, latency and estimated cost. Secret-like fields and strings are redacted; the v1 result and audit history are preserved.
+- The corrected no-call estimate is **$1.2434** for up to 320 model steps (2,011,470 input tokens and 256,000 output tokens) against the configured **$1.20** cap. `npm run eval:run` refuses to start at this estimate. The corrected run executed **0/40** this pass; no additional paid calls were made.
+- Saved v1 history remains separate from corrected v2 output. The strict/fallback/unverified numbers above are evidence classifications, not a claim that the historical run was rerun.

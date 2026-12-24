@@ -1,7 +1,8 @@
 window.genieVoiceOutput = false;
 $("voice-replies").onclick = () => {
   window.genieVoiceOutput = !window.genieVoiceOutput;
-  $("voice-replies").textContent = window.genieVoiceOutput ? "Voice replies on" : "Voice replies off";
+  $("voice-replies").textContent = window.genieVoiceOutput ? "🔊" : "🔈";
+  $("voice-replies").title = window.genieVoiceOutput ? "Turn spoken replies off" : "Turn spoken replies on";
   $("voice-replies").setAttribute("aria-pressed", String(window.genieVoiceOutput));
 };
 const GenieSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;

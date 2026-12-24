@@ -29,6 +29,41 @@ CREATE TABLE IF NOT EXISTS public.food_order_group_items (
   FOREIGN KEY (group_id,added_by) REFERENCES public.food_order_group_members(group_id,user_id) ON DELETE CASCADE
 );
 
+ALTER TABLE public.food_order_groups ADD COLUMN IF NOT EXISTS order_id uuid REFERENCES public.orders(id);
+ALTER TABLE public.food_order_groups DROP CONSTRAINT IF EXISTS food_order_groups_status_check;
+ALTER TABLE public.food_order_groups ADD CONSTRAINT food_order_groups_status_check CHECK (status IN ('OPEN','CHECKOUT','ORDERED'));
+
+CREATE OR REPLACE FUNCTION public.assert_food_order_group_restrictions()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE v_cart public.carts%ROWTYPE; v_group public.food_order_groups%ROWTYPE; v_item record; v_member record;
+BEGIN
+  SELECT * INTO v_cart FROM public.carts WHERE user_id=NEW.user_id;
+  IF NOT FOUND THEN RETURN NEW; END IF;
+  FOR v_group IN SELECT * FROM public.food_order_groups WHERE owner_user_id=NEW.user_id AND status='CHECKOUT' FOR UPDATE LOOP
+    FOR v_item IN SELECT dish_id FROM public.cart_items WHERE cart_id=v_cart.id LOOP
+      FOR v_member IN SELECT user_id,diet,allergens FROM public.food_order_group_members WHERE group_id=v_group.id LOOP
+        PERFORM public.assert_group_member_dish(v_member.user_id,v_item.dish_id,v_member.diet,v_member.allergens);
+      END LOOP;
+    END LOOP;
+  END LOOP;
+  RETURN NEW;
+END; $$;
+
+CREATE OR REPLACE FUNCTION public.consume_food_order_group_after_order()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  UPDATE public.food_order_groups SET status='ORDERED',order_id=NEW.id
+  WHERE owner_user_id=NEW.user_id AND status='CHECKOUT';
+  RETURN NEW;
+END; $$;
+
+DROP TRIGGER IF EXISTS assert_food_order_group_restrictions ON public.orders;
+CREATE TRIGGER assert_food_order_group_restrictions BEFORE INSERT ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.assert_food_order_group_restrictions();
+DROP TRIGGER IF EXISTS consume_food_order_group_after_order ON public.orders;
+CREATE TRIGGER consume_food_order_group_after_order AFTER INSERT ON public.orders
+FOR EACH ROW EXECUTE FUNCTION public.consume_food_order_group_after_order();
+
 ALTER TABLE public.food_order_groups ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_order_group_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.food_order_group_items ENABLE ROW LEVEL SECURITY;
@@ -132,9 +167,10 @@ BEGIN
   RETURN jsonb_build_object('group_id',p_group_id,'dish_id',p_dish_id,'quantity',p_quantity);
 END; $$;
 
-CREATE OR REPLACE FUNCTION public.checkout_food_order_group(p_user_id uuid,p_group_id uuid)
+DROP FUNCTION IF EXISTS public.checkout_food_order_group(uuid,uuid);
+CREATE OR REPLACE FUNCTION public.checkout_food_order_group(p_user_id uuid,p_group_id uuid,p_conversation_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE v_group public.food_order_groups%ROWTYPE; v_item record; v_member record; v_cart jsonb; v_count integer:=0;
+DECLARE v_group public.food_order_groups%ROWTYPE; v_item record; v_member record; v_cart jsonb; v_count integer:=0; v_group_diet text; v_group_allergens text[];
 BEGIN
   SELECT * INTO v_group FROM public.food_order_groups WHERE id=p_group_id FOR UPDATE;
   IF NOT FOUND OR v_group.owner_user_id<>p_user_id THEN RAISE EXCEPTION 'GROUP_OWNER_REQUIRED'; END IF;
@@ -145,17 +181,28 @@ BEGIN
       PERFORM public.assert_group_member_dish(v_member.user_id,v_item.dish_id,v_member.diet,v_member.allergens);
     END LOOP;
   END LOOP;
+  SELECT CASE WHEN bool_or(diet='jain') THEN 'jain' WHEN bool_or(diet='veg') THEN 'veg' WHEN bool_or(diet='eggetarian') THEN 'eggetarian' ELSE 'nonveg' END,
+    coalesce(array_agg(DISTINCT allergen),'{}')
+    INTO v_group_diet,v_group_allergens
+    FROM public.food_order_group_members m LEFT JOIN LATERAL unnest(m.allergens) AS a(allergen) ON true
+    WHERE m.group_id=p_group_id;
   v_cart:=public.get_cart_snapshot(p_user_id);
   IF coalesce((v_cart->>'item_count')::integer,0)<>0 THEN RAISE EXCEPTION 'OWNER_CART_MUST_BE_EMPTY'; END IF;
   FOR v_item IN SELECT dish_id,quantity FROM public.food_order_group_items WHERE group_id=p_group_id ORDER BY dish_id LOOP
     PERFORM public.mutate_cart(p_user_id,'add',v_item.dish_id,v_item.quantity);
     v_count:=v_count+1;
   END LOOP;
+  INSERT INTO public.conversation_restrictions(user_id,conversation_id,allergens,diet,expires_at)
+  VALUES(p_user_id,p_conversation_id,v_group_allergens,v_group_diet,clock_timestamp()+interval '4 hours')
+  ON CONFLICT(user_id,conversation_id) DO UPDATE SET
+    allergens=(SELECT coalesce(array_agg(DISTINCT value),'{}') FROM unnest(public.conversation_restrictions.allergens || EXCLUDED.allergens) AS a(value)),
+    diet=CASE WHEN public.conversation_restrictions.diet='jain' OR EXCLUDED.diet='jain' THEN 'jain' WHEN public.conversation_restrictions.diet='veg' OR EXCLUDED.diet='veg' THEN 'veg' WHEN public.conversation_restrictions.diet='eggetarian' OR EXCLUDED.diet='eggetarian' THEN 'eggetarian' ELSE 'nonveg' END,
+    expires_at=greatest(public.conversation_restrictions.expires_at,EXCLUDED.expires_at),updated_at=clock_timestamp();
   UPDATE public.food_order_groups SET status='CHECKOUT',checkout_at=clock_timestamp() WHERE id=p_group_id;
   RETURN jsonb_build_object('group_id',p_group_id,'imported_items',v_count,'next_step','Use the normal order preview and explicit approval flow');
 END; $$;
 
-REVOKE ALL ON FUNCTION public.assert_group_member_dish(uuid,text,text,text[]),public.create_food_order_group(uuid,text),public.join_food_order_group(uuid,text,text,text[]),public.add_food_order_group_item(uuid,uuid,text,integer),public.tighten_food_order_group_member_restrictions(uuid,uuid,text,text[]),public.set_food_order_group_item(uuid,uuid,text,integer),public.checkout_food_order_group(uuid,uuid) FROM PUBLIC,anon,authenticated;
-GRANT EXECUTE ON FUNCTION public.assert_group_member_dish(uuid,text,text,text[]),public.create_food_order_group(uuid,text),public.join_food_order_group(uuid,text,text,text[]),public.add_food_order_group_item(uuid,uuid,text,integer),public.tighten_food_order_group_member_restrictions(uuid,uuid,text,text[]),public.set_food_order_group_item(uuid,uuid,text,integer),public.checkout_food_order_group(uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION public.assert_group_member_dish(uuid,text,text,text[]),public.create_food_order_group(uuid,text),public.join_food_order_group(uuid,text,text,text[]),public.add_food_order_group_item(uuid,uuid,text,integer),public.tighten_food_order_group_member_restrictions(uuid,uuid,text,text[]),public.set_food_order_group_item(uuid,uuid,text,integer),public.checkout_food_order_group(uuid,uuid,uuid),public.assert_food_order_group_restrictions(),public.consume_food_order_group_after_order() FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.assert_group_member_dish(uuid,text,text,text[]),public.create_food_order_group(uuid,text),public.join_food_order_group(uuid,text,text,text[]),public.add_food_order_group_item(uuid,uuid,text,integer),public.tighten_food_order_group_member_restrictions(uuid,uuid,text,text[]),public.set_food_order_group_item(uuid,uuid,text,integer),public.checkout_food_order_group(uuid,uuid,uuid),public.assert_food_order_group_restrictions(),public.consume_food_order_group_after_order() TO service_role;
 
 COMMIT;

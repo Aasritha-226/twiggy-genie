@@ -73,8 +73,24 @@ router.post("/", requireAuth, limiter, async (req, res) => {
       inputSchema: jsonSchema(remote.inputSchema as JSONSchema7),
       execute: async (input: Record<string, unknown>) => {
         executedToolCalls += 1;
-        const result = await client!.callTool({ name: remote.name, arguments: input });
-        return result.structuredContent ?? result.content;
+        const toolStartedAt = Date.now();
+        if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: input })}\n\n`);
+        try {
+          const result = await client!.callTool({ name: remote.name, arguments: input });
+          const execution = {
+            tool_name: remote.name,
+            arguments: input,
+            status: result.isError === true ? "error" : "success",
+            ...(result.isError === true ? { error_code: (result.structuredContent as { code?: string } | undefined)?.code ?? "MCP_TOOL_ERROR" } : {}),
+            result: result.structuredContent ?? result.content,
+            duration_ms: Date.now() - toolStartedAt,
+          };
+          if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-execution\ndata: ${JSON.stringify(execution)}\n\n`);
+          return result.structuredContent ?? result.content;
+        } catch {
+          if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-execution\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: input, status: "error", error_code: "MCP_TOOL_CALL_FAILED", duration_ms: Date.now() - toolStartedAt })}\n\n`);
+          throw new Error(`MCP tool ${remote.name} failed`);
+        }
       },
     }]));
     const result = streamText({

@@ -77,6 +77,17 @@ node .\tests\browser-workflow.cjs
 
 To include the Gemini streaming and multi-turn scenario, which makes paid-capable requests, set `$env:E2E_CHAT = '1'`. To include normal/high-value approval, tracking and cancellation, set `$env:E2E_ALLOW_ORDERS = '1'`; use only an isolated test account. Run again after applying migrations 007 and 008.
 
+The browser script now also clears the isolated owner cart, checks group checkout into the normal preview, checks that normal approval is requested, and counts the separate high-value approval prompts. If Playwright cannot launch, use this short manual check in a private browser window:
+
+1. Sign in and save a city, address, diet, allergies and budget. Refresh and confirm all saved values return.
+2. Search, add a dish, and confirm the basket total changes immediately. Try an incompatible allergy item after stating the allergy in chat; it should be blocked.
+3. Send two chat turns. Watch assistant text stream, user/Genie bubbles, and MCP tool names/status/duration near the composer. Test a Hinglish request such as “peanut ke bina veg dinner chahiye”.
+4. Toggle voice replies and, in a browser with speech recognition, use the microphone. Ask about current weather to exercise the on-demand weather context; the assistant should not invent weather when unavailable.
+5. Create a group, join from a second test account, add a shared dish and verify a participant’s allergy blocks unsafe items. Empty the owner’s personal basket; only the owner can transfer the group cart.
+6. Preview and approve a normal order. Repeat with a cart above ₹2,000 and verify a second approval prompt. Track and cancel the simulated order.
+
+For current local results, see `PROGRESS.md` and `EVALUATION_RESULTS.md`. The corrected 40-intent runner’s current estimate is above its configured cap and must remain stopped until an authorized budget is available.
+
 For remote checks, set variables in the current PowerShell session without printing them:
 
 ```powershell

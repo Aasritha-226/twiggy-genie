@@ -26,8 +26,9 @@ Create a user with `/api/auth/signup`, sign in at `/api/auth/login`, and use the
 - All 12 authenticated MCP tools: discovered and exercised in a prior fresh-account integration with 38 assertions.
 - Official intents: 40 executed. Strict outcomes supported by saved evidence: 4; safe fallback: 14; unverified: 22. The prior runner’s 40/40 heuristic is not a strict success rate because raw tool results and names were not retained. See `EVALUATION_RESULTS.md` and `EVALUATION_AUDIT.json`.
 - Group integration, current expiry/high-value bypass tests, browser suite and deployment smoke tests: prepared, not run in this continuation.
+- Corrected evaluation runner is ready, but its current no-call estimate is **$1.2434**, above the configured **$1.20** API cap. It refuses to start, so the corrected batch remains 0/40.
 
-Group ordering: Create a group in the “Shared group order” panel, send the code to participants, and have each participant sign in and join. Each member’s saved diet and allergens are captured for that group. A dish is rejected if any member cannot have it. Members can adjust the shared cart; only the owner can start checkout. The owner’s personal cart must be empty. The group cart is atomically copied into the owner’s cart and then uses the normal preview, explicit approval and separate over-₹2,000 approval flow.
+Group ordering: Create a group in the “Shared group order” panel, send the code to participants, and have each participant sign in and join. Each member’s saved diet and allergens are captured for that group. A dish is rejected if any member cannot have it. Members can adjust the shared cart; only the owner can start checkout. The owner’s personal cart must be empty. The group cart and combined restrictions transfer atomically. A database trigger rechecks current cart dishes against every participant before order insertion, and another trigger marks the group consumed with its order ID. Both run in the order transaction before the normal preview, explicit approval and separate over-₹2,000 approval flow can complete.
 
 ## Checks and deployment
 

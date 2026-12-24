@@ -215,6 +215,16 @@ const ORDER_ERRORS: Record<
         message: "An item contains an allergen listed in your profile",
     },
 
+    GROUP_DIET_RESTRICTION: {
+        statusCode: 409,
+        message: "An item in the shared order conflicts with a participant's dietary restriction",
+    },
+
+    GROUP_ALLERGEN_RESTRICTION: {
+        statusCode: 409,
+        message: "An item in the shared order conflicts with a participant's allergy restriction",
+    },
+
     INVALID_ALLERGEN_METADATA: {
         statusCode: 422,
         message: "Unable to verify an item's allergy information",

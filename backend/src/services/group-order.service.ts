@@ -43,8 +43,8 @@ export async function setGroupOrderItem(userId: string, groupId: string, dishId:
   return getGroupOrder(userId, groupId);
 }
 
-export async function checkoutGroupOrder(userId: string, groupId: string) {
-  const { data, error } = await supabase.rpc("checkout_food_order_group", { p_user_id: userId, p_group_id: groupId });
+export async function checkoutGroupOrder(userId: string, groupId: string, conversationId: string) {
+  const { data, error } = await supabase.rpc("checkout_food_order_group", { p_user_id: userId, p_group_id: groupId, p_conversation_id: conversationId });
   if (error) dbError(error);
   return data;
 }
