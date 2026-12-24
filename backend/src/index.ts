@@ -1,4 +1,5 @@
 import authRoutes from "./routes/auth.routes.js";
+import mcpRoutes from "./routes/mcp.routes.js";
 import profileRoutes from "./routes/profile.routes.js";
 import express from "express";
 import cors from "cors";
@@ -22,6 +23,8 @@ app.use("/api/eval", evalRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/cart", cartRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/mcp", mcpRoutes);
 
 
 
