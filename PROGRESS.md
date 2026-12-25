@@ -7,19 +7,19 @@ Updated 2026-12-25. Migration 008 is applied per user verification. Local integr
 | Area | Points | Status | Evidence | Remaining work |
 |---|---:|---|---|---|
 | Auth and data model | 10 | Partial | Four fresh accounts in group suite; user verified 13/13 tables exist and all have RLS enabled | Browser signup/login and public production auth smoke |
-| Commerce API | 15 | Complete locally | Expiry, normal/high-value approval, final placement, restrictions, group transfer/recovery and order-state checks passed in the 95-assertion integration run | Public endpoint smoke |
-| MCP server | 20 | Complete locally | All 12 tools discovered and exercised; 56/56 assertions passed | Remote public MCP verification |
-| Agent quality | 20 | Partial | Corrected 40-intent evaluation ran locally with raw evidence; budget-filter loss identified in intents 20 and 34 and the prompt corrected | Targeted paid reruns of affected and unverified cases |
-| Guardrails | 15 | Complete locally | Expiry, allergy, conversation isolation, authorization, concurrency, confirmation and recovery assertions passed | Public adversarial smoke |
+| Commerce API | 15 | Partial | Previous expiry, approval, placement and group paths passed in the 95-assertion integration run; new conversation order-budget checks await migration 009 and integration rerun | Apply migration 009 and rerun integration; public endpoint smoke |
+| MCP server | 20 | Partial | Previous run discovered and exercised all 12 tools in 56/56 assertions; new per-conversation search/menu enforcement awaits migration 009 and integration rerun | Apply migration 009 and rerun integration; remote public MCP verification |
+| Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement implemented; multi-turn prompt scenarios remain unverified | Apply migration 009; live multi-turn verification |
+| Guardrails | 15 | Partial | Previous 95 assertions passed; new deterministic price, approval and catalog-injection tests pass, but database price-limit migration is pending | Apply migration 009, rerun backend integration and public adversarial smoke |
 | Evals | 10 | Partial | Corrected run 8de20ce8-27b5-4716-9b45-e329f4f4dc30: 40/40 executed; audited 15 strict, 16 safe fallback, 2 failure, 7 unverified; $0.1962104 under $1.20 | Targeted reruns require authorization for additional model usage |
-| Engineering | 10 | Partial | TypeScript build and 59/59 unit tests pass; 95/95 local integration assertions pass | Browser suite and public deployment smoke |
+| Engineering | 10 | Partial | TypeScript build and 71/71 unit tests pass; previous 95/95 local integration assertions remain verified | Apply migration 009, rerun integration, browser suite and public deployment smoke |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented and browser checks prepared | Browser/device verification for voice and time/weather; corrected eval |
 
 ### Official checklist counts
 
 - Publicly verified areas: **0/8**.
-- Completed and locally verified: **3/8** (Commerce API, MCP server, Guardrails).
-- Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus).
+- Completed and locally verified in the current source revision: **0/8**. The previous 95/95 backend suite remains verified for commit 9878375 but predates the current migration 009 changes.
+- Partially complete: **8/8** pending migration 009 and its integration rerun, plus remaining browser/public verification.
 - Not started: **0/8**.
 - These counts describe the rubric areas, not the number of tests.
 
@@ -28,11 +28,22 @@ Updated 2026-12-25. Migration 008 is applied per user verification. Local integr
 - Latest fresh-account MCP integration: **56/56 assertions passed**; **12/12 tools** discovered and exercised.
 - Latest group-order integration: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
 - Combined MCP and group integration: **95/95 assertions passed**.
-- TypeScript build: **passed**. Unit suite: **61/61 passed** (including price-ceiling prompt and corrected refusal-classifier regressions).
-- User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; migration 008 is applied. **No migration 009 is needed.**
+- TypeScript build: **passed**. Unit suite: **71/71 passed** (including deterministic price extraction/enforcement, empty-response, catalog-injection and approval-prompt coverage).
+- User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; migration 008 is applied. Migration 009 is prepared and must be applied before restarting this revision.
 - Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
 - Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
 - Expiry protection passed in REST, MCP and deployed SQL checks. Competing-group checkout and abandoned-checkout recovery passed in the 39-assertion group suite.
+
+## Focused reliability pass
+
+- Per-dish ceilings and complete-order totals now have separate conversation-scoped fields. Search and menu outputs clamp to the active per-dish ceiling even when a later model tool call omits or raises `max_price`; cart changes reject dishes above it. Complete-order totals are checked before preview, separate high-value confirmation, and placement.
+- Explicit new user limits replace the matching active limit; explicit clear requests remove that limit. Restriction rows remain scoped by `(user_id, conversation_id)` and expire under the existing four-hour policy. Diet/allergen merge protections remain in place.
+- Migration `009_conversation_price_limits.sql` is required and **not yet applied**. The current backend must be restarted after applying 009 and building this code. Do not start the new revision against the database before the migration.
+- Empty streamed turns now produce a safe, useful response. Search exhaustion names the active constraints; a successful placement with no assistant text reports the actual tool-returned order ID when available.
+- Deterministic unit suite: **71/71 passed**. Added tests cover explicit limit parsing/change, separate per-dish vs total budgets, search clamping, user/conversation scoping, empty responses, permission-to-add vs approval, real malicious catalog description exclusion, and a catalog item capable of triggering high-value approval.
+- The existing fresh-MCP integration code uses actual available catalog data to verify no placement before explicit approval, normal approval, separate approval above ₹2,000, and matching order ID/tracking. Those prior 56/56 MCP and 39/39 group results predate migration 009 and these new changes; they have **not** been rerun.
+- Multi-turn handling for intents 1, 2, 8, 15, 22, 29 and 36 remains unverified. No cart-add response counts as approval. The prepared live protocol and cost estimate are in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md).
+- Proposed new paid verification estimate: **about $0.2647483** (fivefold reserve over the seven scenarios' historical initial-turn costs, plus measured one-turn costs for intents 20 and 34). No paid calls were started.
 
 ## Corrected evaluation status
 

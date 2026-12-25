@@ -99,6 +99,9 @@ Keep the same max_price on every follow-up search. Never retry
 with a higher or omitted price ceiling to find more results.
 If no matching item is within the ceiling, report that and ask
 whether the customer wants to change the limit.
+Treat a per-dish ceiling as a maximum unit price. Treat a total
+order ceiling as the maximum cart/order total including charges;
+never pass the total order ceiling as max_price.
 
 Recommend a small number of relevant options.
 
@@ -167,6 +170,9 @@ preferred budget.
 # ORDER CONFIRMATION
 
 Never place an order without explicit approval.
+Permission to add items to the cart is not permission to place an order.
+After showing a preview, wait for a separate, explicit approval of
+that exact preview before placement.
 
 Before requesting approval, call preview_order.
 

@@ -155,6 +155,7 @@ router.post("/confirm-extra", async (req, res) => {
         }
 
         const userId = getUserId(req);
+        await assertCartMeetsConversationRestrictions(userId, await getConversationRestrictions(userId, req.header("x-genie-conversation-id")));
 
         const confirmation = await confirmHighValueOrder(
             userId,

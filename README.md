@@ -6,7 +6,7 @@ Twiggy Genie is an AI food discovery and simulated ordering demo. It uses an Exp
 
 1. Install Node.js 20 or later.
 2. In `backend`, copy `.env.example` to `.env` and supply a dedicated Supabase project URL, publishable key, server-only secret, and Gemini API key. Keep `.env` private.
-3. Apply migrations `001` through `008` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. The connected user database has migration 008 applied; no migration 009 is required.
+3. Apply migrations `001` through `009` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. The connected user database has migration 008 applied; migration 009 adds conversation-scoped price ceilings and must be applied before restarting this backend revision.
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Health is `http://localhost:5000/api/health`; authenticated MCP is `/mcp`.
 
@@ -20,7 +20,7 @@ For shared ordering, create a group and invite participants by code. Each shared
 
 ## Verification
 
-- `npm test` in `backend` runs the TypeScript build and **59/59 deterministic unit tests**.
+- `npm test` in `backend` runs the TypeScript build and **71/71 deterministic unit tests**.
 - `npm run test:integration` in `backend` runs both fresh-account suites. Latest user-verified result: **56/56 MCP assertions**, all **12/12 tools**, and **39/39 group assertions**, **95/95 combined**. The four fresh evaluation accounts and test records are retained.
 - The connected database was user-verified at **120 restaurants, 3,000 dishes, and 13/13 tables with RLS enabled**.
 - Corrected evaluation run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed **40/40** intents locally. Evidence-audited results: 15 strict successes, 16 safe fallbacks, 2 failures, 7 unverified. Estimated cost was **$0.1962104** against the unchanged **$1.20** cap. See `EVALUATION_RESULTS.md` for evidence and targeted rerun estimate.

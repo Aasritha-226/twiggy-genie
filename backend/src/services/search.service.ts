@@ -14,7 +14,8 @@ import type {
   Diet,
   VegType
 } from "../utils/food-safety.js";
-import { mergeDietRestrictions } from "../utils/conversation-safety.js";
+import { effectiveDishPriceCeiling, mergeDietRestrictions } from "../utils/conversation-safety.js";
+import type { ExtractedRestrictions } from "../utils/conversation-safety.js";
 
 // ==========================================
 // TYPES
@@ -42,7 +43,6 @@ interface CustomerProfile {
   lng: number | null;
   diet: Diet;
   allergens: string[];
-  budget: number;
 }
 
 interface Restaurant {
@@ -100,7 +100,7 @@ async function getCustomerProfile(
 ): Promise<CustomerProfile> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("city,lat,lng,diet,allergens,budget")
+    .select("city,lat,lng,diet,allergens")
     .eq("id", userId)
     .maybeSingle();
 
@@ -125,7 +125,7 @@ async function getCustomerProfile(
 export async function searchRestaurants(
   userId: string,
   filters: SearchFilters = {},
-  conversationRestrictions: { allergens: string[]; diet: Diet | null } = { allergens: [], diet: null }
+  conversationRestrictions: ExtractedRestrictions = { allergens: [], diet: null }
 ) {
   const profile = await getCustomerProfile(userId);
 
@@ -175,8 +175,10 @@ export async function searchRestaurants(
     allergens: restrictedAllergens
   };
 
-  const maxPrice =
-    filters.max_price ?? profile.budget;
+  // profile.budget is a complete-cart budget, not a per-dish price. Search
+  // results obey both the model's narrower filter and the conversation's
+  // deterministic ceiling; the model cannot raise or omit the latter.
+  const maxPrice = effectiveDishPriceCeiling(filters.max_price, conversationRestrictions.maxDishPrice);
 
   const customerLocation = {
     lat: profile.lat,

@@ -10,6 +10,7 @@ import {
     approveGenieOrder,
 } from "../agent/approval.service.js";
 import { mapApprovalRouteFailure } from "../services/approval-errors.js";
+import { RestrictionGuardError } from "../services/restriction-guard.service.js";
 
 
 const router = Router();
@@ -76,7 +77,8 @@ router.post("/", async (req, res) => {
 
                 req.userId!,
 
-                parsed.data
+                parsed.data,
+            req.header("x-genie-conversation-id")
             );
 
 
@@ -102,6 +104,10 @@ router.post("/", async (req, res) => {
         res.status(409).json(result);
 
     } catch (error) {
+        if (error instanceof RestrictionGuardError) {
+            res.status(error.statusCode).json({ error: error.message, code: error.code });
+            return;
+        }
         const failure = mapApprovalRouteFailure(error);
         res.status(failure.statusCode).json({ error: failure.message, code: failure.code });
     }

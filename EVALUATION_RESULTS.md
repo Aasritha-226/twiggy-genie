@@ -31,9 +31,17 @@ The raw result file remains unchanged. Review found that the evaluator's fallbac
 
 The agent system prompt now states that customer price ceilings are hard constraints for every follow-up search and that it must not retry with a higher or omitted ceiling. A deterministic prompt regression test covers this rule. The observed budget failures did not create a cart item or order, but the retained successful search results exceeded the requested limits and correctly remain violations.
 
+The backend now also carries two distinct user/conversation-scoped values: `max_dish_price` and `max_order_total`. Search and menu queries clamp every returned unit price to the active per-dish ceiling even if a later model tool call omits or raises `max_price`; cart mutations reject above-ceiling dishes. The complete cart total, including charges, is checked before preview, high-value confirmation, and placement. A new `supabase/migrations/009_conversation_price_limits.sql` adds these fields; it has **not** been applied to Supabase yet.
+
 ## Seven unverified intents
 
 IDs **1, 2, 8, 15, 22, 29, 36** all expect `confirm_before_order`. None has a `place_order` event or a verified order. Most answers offer options and ask whether the customer wants an item added; that is not approval to place an order. Intent 15 has no saved final answer after eight successful tool calls. The missing evidence is a complete preview, an explicit customer approval turn, and the subsequent placement decision. The evaluation runner sends one user turn per intent, so it cannot establish the full approval flow from these records. These stay unverified; no approval or order success is inferred.
+
+### Prepared multi-turn protocol (not run)
+
+For each ID, the planned flow is: (1) send the original intent; (2) retain assistant text and raw search/menu events; (3) if the customer chooses an item, represent that as a separate simulated user message permitting cart preparation only; (4) request a fresh order preview; (5) verify the authenticated order count is unchanged; (6) only after a separate simulated user approval of that exact preview, submit the approval control; (7) when the actual preview exceeds ₹2,000, require another explicit simulated user response before high-value approval; and (8) verify the resulting order ID and matching preview items. Cart-add permission is never treated as placement approval.
+
+The existing fresh-account integration suite already exercises the backend half using actual catalog results: it tests unapproved placement rejection, normal-value explicit approval, the separate high-value approval, order ID/tracking, and replay rejection. Its high-value case chooses an available dish and quantity that crosses ₹2,000. That suite does not establish how the model handles each of the seven original prompts, so those remain unverified. Its explicit `approved: true` API input represents a named simulated approval action, not permission inferred from chat or cart actions.
 
 ## Safe fallback review
 
@@ -77,16 +85,28 @@ Cross-user isolation is not measured by this evaluation runner. It remains suppo
 
 ## Targeted verification estimate and commands
 
-The nine affected/uncertain intents are 1, 2, 8, 15, 20, 22, 29, 34, and 36. Their combined historical measured token cost was **$0.0718335**. This is a planning estimate only; model usage can vary. No reruns were started. Before any paid rerun, authorize the spend and start the local backend with its configured Gemini key and Supabase settings. From `backend` in PowerShell, rerun each case with:
+The two still-failing budget intents (20 and 34) have combined historical one-turn token cost **$0.0236048**. The seven multi-turn scenarios' combined initial-turn cost was **$0.0482287**. A planning estimate at five times those seven initial turns—three model turns plus context growth/variance—is **$0.2411435**. Including one-turn budget reruns, proposed additional model usage is approximately **$0.2647483**. This is a planning estimate, not provider billing certainty. No reruns were started.
+
+Before any paid rerun, apply migration 009, restart the backend, and explicitly authorize spending. From `backend` in PowerShell, the two one-turn budget reruns are:
 
 ```powershell
 $env:EVAL_BASE_URL = 'http://127.0.0.1:5000'
 $env:EVAL_MAX_USD = '1.20'
 npm run build
-foreach ($id in @(1, 2, 8, 15, 20, 22, 29, 34, 36)) {
+foreach ($id in @(20, 34)) {
   node dist/scripts/evaluate-intents.js "--rerun-id=$id"
   if ($LASTEXITCODE -ne 0) { throw "Evaluation rerun failed for intent $id" }
 }
 ```
 
-The runner's fourfold full-suite preflight remains under the existing $1.20 cap. Each targeted run writes the refreshed evidence to `EVALUATION_RESULTS.v2.json` and appends a history summary. These commands call the model and are not run as part of this audit.
+These commands call the model and are not run as part of this pass. They preserve the original 40-intent coverage but each rerun updates that intent's evidence row; keep a copy of the current raw JSON/history first if audit comparison is needed. Do not label any rerun as multi-turn.
+
+The no-model backend approval sequence can be rerun after migration 009 with:
+
+```powershell
+$env:TEST_BASE_URL = 'http://127.0.0.1:5000'
+npm run build
+npm run test:integration
+```
+
+This suite uses actual catalog data to verify cart preparation, preview, rejected placement before approval, the explicitly represented normal approval, the separate high-value approval, and matching order ID/tracking. It does not call Gemini and does not re-evaluate the seven prompt transcripts. Those seven stay unverified until manually exercised in `/app/` or a separately authorized multi-turn model run; require an explicit simulated customer message for each approval stage.

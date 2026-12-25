@@ -20,7 +20,7 @@ import {
     trackingResponseSchema,
 } from "../../services/tracking.service.js";
 import type { ExtractedRestrictions } from "../../utils/conversation-safety.js";
-import { assertCartMeetsConversationRestrictions } from "../../services/restriction-guard.service.js";
+import { assertCartMeetsConversationRestrictions, RestrictionGuardError } from "../../services/restriction-guard.service.js";
 
 
 // =====================================================
@@ -47,6 +47,13 @@ function success(data: Record<string, unknown>) {
 // =====================================================
 
 function failure(error: unknown) {
+
+    if (error instanceof RestrictionGuardError) {
+        return {
+            isError: true,
+            content: [{ type: "text" as const, text: JSON.stringify({ error: error.message, code: error.code }) }],
+        };
+    }
 
     if (error instanceof OrderError) {
 
@@ -183,6 +190,7 @@ export function registerOrderTools(
         async ({ confirmation_id }) => {
 
             try {
+                await assertCartMeetsConversationRestrictions(userId, restrictions);
 
                 const result = await confirmHighValueOrder(
                     userId,

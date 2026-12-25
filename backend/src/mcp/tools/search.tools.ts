@@ -91,7 +91,8 @@ const searchInputSchema = {
     ).max(30).optional(),
 
     max_price: z.number().positive()
-        .max(100000).optional(),
+        .max(100000).optional()
+        .describe("Maximum unit price for each dish. A conversation ceiling is always enforced even when this is omitted or higher."),
 
     min_rating: z.number().min(0)
         .max(5).optional(),
@@ -284,7 +285,8 @@ export function registerSearchTools(
 
                 const result = await getMenu(
                     userId,
-                    restaurant_id
+                    restaurant_id,
+                    restrictions
                 );
 
                 return success(result);

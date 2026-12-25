@@ -3,13 +3,56 @@ import type { Diet } from "./food-safety.js";
 export interface ExtractedRestrictions {
   allergens: string[];
   diet: Diet | null;
+  /** Hard per-dish ceiling. Undefined means this turn did not change it; null clears it. */
+  maxDishPrice?: number | null;
+  /** Hard complete-order total ceiling, independent from per-dish search price. */
+  maxOrderTotal?: number | null;
 }
 
 export function mergeConversationRestrictions(prior: ExtractedRestrictions, next: ExtractedRestrictions): ExtractedRestrictions {
-  return {
+  const merged: ExtractedRestrictions = {
     allergens: [...new Set([...prior.allergens, ...next.allergens])].sort(),
     diet: prior.diet ? mergeDietRestrictions(prior.diet, next.diet) : next.diet,
   };
+  const maxDishPrice = next.maxDishPrice !== undefined ? next.maxDishPrice : prior.maxDishPrice;
+  const maxOrderTotal = next.maxOrderTotal !== undefined ? next.maxOrderTotal : prior.maxOrderTotal;
+  if (maxDishPrice !== undefined) merged.maxDishPrice = maxDishPrice;
+  if (maxOrderTotal !== undefined) merged.maxOrderTotal = maxOrderTotal;
+  return merged;
+}
+
+const amountPattern = /(?:₹|rs\.?\s*)?(\d{1,3}(?:,\d{3})+|\d{1,6})(?:\.\d{1,2})?\s*(?:rupees?)?/gi;
+const budgetLanguage = /\b(?:under|below|less than|at most|no more than|up to|maximum|max|price ceiling|price limit|budget|spend|limit|cap)\b/i;
+
+export function extractPriceRestrictions(text: string): Pick<ExtractedRestrictions, "maxDishPrice" | "maxOrderTotal"> {
+  const result: Pick<ExtractedRestrictions, "maxDishPrice" | "maxOrderTotal"> = {};
+  const clearDish = /\b(?:remove|clear|unset|no longer use)\b.{0,30}\b(?:dish|item|per[- ]dish|per[- ]item)\b.{0,25}\b(?:price )?(?:limit|ceiling|cap|budget)\b/i.test(text);
+  const clearTotal = /\b(?:remove|clear|unset|no longer use)\b.{0,30}\b(?:order|cart|overall|total)\b.{0,25}\b(?:budget|limit|ceiling|cap)\b/i.test(text);
+  if (clearDish) result.maxDishPrice = null;
+  if (clearTotal) result.maxOrderTotal = null;
+
+  for (const match of text.matchAll(amountPattern)) {
+    const index = match.index ?? 0;
+    const before = text.slice(Math.max(0, index - 55), index);
+    const after = text.slice(index + match[0].length, Math.min(text.length, index + match[0].length + 20));
+    const directlyAfter = /^\s+(?:max|maximum|limit|ceiling|budget|total|overall|order|cart)\b/i.test(after) ? after : "";
+    const context = `${before} ${directlyAfter}`;
+    if (!budgetLanguage.test(context)) continue;
+    const amount = Number(match[1].replaceAll(",", ""));
+    if (!Number.isFinite(amount) || amount < 1 || amount > 100000) continue;
+    const totalScope = /\b(?:total|overall|order|cart|whole order|spend|budget)\b/i.test(context) && !/\b(?:per[- ]dish|per[- ]item|each dish|each item|single dish)\b/i.test(context);
+    if (totalScope) result.maxOrderTotal = amount;
+    else result.maxDishPrice = amount;
+  }
+  return result;
+}
+
+export function effectiveDishPriceCeiling(requestedMaxPrice: number | undefined, conversationMaxDishPrice: number | null | undefined): number {
+  return Math.min(requestedMaxPrice ?? 100000, conversationMaxDishPrice ?? 100000);
+}
+
+export function isWithinOrderTotalLimit(totalAmount: number, maxOrderTotal: number | null | undefined): boolean {
+  return maxOrderTotal === undefined || maxOrderTotal === null || totalAmount <= maxOrderTotal;
 }
 
 const allergenTerms: Record<string, string[]> = {
@@ -62,7 +105,7 @@ export function extractConversationRestrictions(text: string): ExtractedRestrict
     diet = "veg";
   }
 
-  return { allergens: [...new Set(allergens)].sort(), diet };
+  return { allergens: [...new Set(allergens)].sort(), diet, ...extractPriceRestrictions(text) };
 }
 
 const allowedByDiet: Record<Diet, Set<string>> = {

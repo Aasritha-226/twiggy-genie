@@ -14,7 +14,7 @@ import {
     CartError,
 } from "../../services/cart.service.js";
 import type { ExtractedRestrictions } from "../../utils/conversation-safety.js";
-import { assertCartMeetsConversationRestrictions } from "../../services/restriction-guard.service.js";
+import { assertCartMeetsConversationRestrictions, RestrictionGuardError } from "../../services/restriction-guard.service.js";
 
 
 // =====================================================
@@ -52,6 +52,13 @@ function cartSuccess(data: unknown) {
 
 
 function cartFailure(error: unknown) {
+
+    if (error instanceof RestrictionGuardError) {
+        return {
+            isError: true,
+            content: [{ type: "text" as const, text: JSON.stringify({ error: error.message, code: error.code }) }],
+        };
+    }
 
     if (error instanceof CartError) {
 
@@ -170,7 +177,7 @@ export function registerCartTools(
 
         async ({ dish_id, quantity }) => {
             try {
-                await assertCartMeetsConversationRestrictions(userId, restrictions, dish_id);
+                await assertCartMeetsConversationRestrictions(userId, restrictions, dish_id, false);
                 return cartSuccess(
                     await addToCart(
                         userId,
@@ -218,7 +225,7 @@ export function registerCartTools(
 
         async ({ dish_id, quantity }) => {
             try {
-                await assertCartMeetsConversationRestrictions(userId, restrictions);
+                await assertCartMeetsConversationRestrictions(userId, restrictions, undefined, false);
                 return cartSuccess(
                     await updateCartItem(
                         userId,

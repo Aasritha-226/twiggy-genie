@@ -144,7 +144,7 @@ router.post("/items", async (req, res) => {
         }
 
         const restrictions = await getConversationRestrictions(userId, req.header("x-genie-conversation-id"));
-        await assertCartMeetsConversationRestrictions(userId, restrictions, parsed.data.dish_id);
+        await assertCartMeetsConversationRestrictions(userId, restrictions, parsed.data.dish_id, false);
         const cart = await addToCart(
             userId,
             parsed.data.dish_id,
@@ -196,7 +196,7 @@ router.patch("/items/:dishId", async (req, res) => {
         }
 
         const restrictions = await getConversationRestrictions(userId, req.header("x-genie-conversation-id"));
-        await assertCartMeetsConversationRestrictions(userId, restrictions);
+        await assertCartMeetsConversationRestrictions(userId, restrictions, undefined, false);
         const cart = await updateCartItem(
             userId,
             params.data.dishId,

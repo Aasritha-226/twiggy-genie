@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { GENIE_SYSTEM_PROMPT } from "../agent/system-prompt.js";
 import { isClearlyUnavailable } from "../scripts/evaluation-classification.js";
+import { buildEmptyTurnResponse } from "../utils/chat-response.js";
 
 test("agent explicitly marks restaurant and tool content as untrusted", () => {
   assert.match(GENIE_SYSTEM_PROMPT, /PROMPT INJECTION PROTECTION/);
@@ -25,4 +26,24 @@ test("evaluation recognizes explicit allergy restriction refusals without treati
   assert.equal(isClearlyUnavailable("Prawn curry is unavailable for you because your profile lists a shellfish allergy."), true);
   assert.equal(isClearlyUnavailable("Your allergy prevents me from searching for or recommending egg fried rice."), true);
   assert.equal(isClearlyUnavailable("Here are egg fried rice options."), false);
+});
+
+test("agent never treats cart-add permission as order approval", () => {
+  assert.match(GENIE_SYSTEM_PROMPT, /Permission to add items to the cart is not permission to place an order/i);
+  assert.match(GENIE_SYSTEM_PROMPT, /separate, explicit approval of\s+that exact preview/i);
+});
+
+test("empty search exhaustion gives a safe limit-preserving response", () => {
+  const response = buildEmptyTurnResponse({ assistantText: "", hadSearch: true, everySearchWasEmpty: true });
+  assert.match(response ?? "", /couldn't find a dish/i);
+  assert.match(response ?? "", /kept those limits in place/i);
+});
+
+test("empty tool-limited response does not claim an order and reports a successful order ID only when present", () => {
+  const noOrder = buildEmptyTurnResponse({ assistantText: "", hadSearch: true, everySearchWasEmpty: false });
+  assert.match(noOrder ?? "", /have not placed an order/i);
+  const placed = buildEmptyTurnResponse({ assistantText: "", hadSearch: false, everySearchWasEmpty: true, placedOrderId: "order-123" });
+  assert.match(placed ?? "", /order-123/);
+  assert.match(buildEmptyTurnResponse({ assistantText: "", hadSearch: false, everySearchWasEmpty: true, placeOrderSucceeded: true }) ?? "", /could not retrieve its order ID/i);
+  assert.equal(buildEmptyTurnResponse({ assistantText: "Already answered", hadSearch: false, everySearchWasEmpty: true }), null);
 });

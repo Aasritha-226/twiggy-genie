@@ -8,6 +8,8 @@ import {
 } from "./mcp-client.js";
 
 import { supabase } from "../config/supabase.js";
+import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
+import { assertCartMeetsConversationRestrictions } from "../services/restriction-guard.service.js";
 
 // =====================================================
 // APPROVAL INPUT VALIDATION
@@ -168,17 +170,19 @@ export async function approveGenieOrder(
 
     userId: string,
 
-    input: ApprovalInput
+    input: ApprovalInput,
+    conversationId?: string
 
 ): Promise<ApprovalResponse> {
 
     const approval =
         approvalInputSchema.parse(input);
 
+    await assertCartMeetsConversationRestrictions(userId, await getConversationRestrictions(userId, conversationId));
     await verifyApprovalStage(userId, approval);
 
     const client =
-        await createGenieMcpClient(accessToken);
+        await createGenieMcpClient(accessToken, conversationId);
 
     try {
 

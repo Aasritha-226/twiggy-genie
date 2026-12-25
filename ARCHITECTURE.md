@@ -22,6 +22,8 @@ On failed final group placement, the SQL trigger raises before order insertion. 
 
 ## Verified status and remaining work
 
-The latest user-verified local integration passed **56/56 MCP assertions** and **39/39 group-order assertions**, for **95/95 combined**; all **12/12 MCP tools** were exercised. The TypeScript build passes and **59/59 unit tests** pass. The user verified 120 restaurants, 3,000 dishes and 13/13 database tables with RLS enabled.
+The latest user-verified local integration passed **56/56 MCP assertions** and **39/39 group-order assertions**, for **95/95 combined**; all **12/12 MCP tools** were exercised. The TypeScript build passes and **71/71 unit tests** pass. The user verified 120 restaurants, 3,000 dishes and 13/13 database tables with RLS enabled. Migration 009 is pending manual application before this price-limit code can run against that database.
+
+Conversation restrictions are loaded by authenticated user ID and conversation UUID. Migration 009 adds independent `max_dish_price` and `max_order_total` fields to that scoped row. The per-dish limit is clamped into MCP search and menu queries and checked against cart dish prices. The order-total limit is checked before preview, additional high-value approval, and placement. Explicit user changes replace or clear only the corresponding limit; saved diet and allergen restrictions continue to merge monotonically.
 
 The six demonstration bonus paths are voice input, spoken replies, Hinglish restriction handling, India time/weather context, group ordering, and simulated order tracking/cancellation. Backend tests cover Hinglish safety, groups and tracking. Browser checks for voice/time/weather are prepared but not run. No public service, public URL, or remote MCP endpoint has been verified. Integration-created users and test records are retained by design.

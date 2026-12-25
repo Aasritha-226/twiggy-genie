@@ -46,6 +46,7 @@ export const searchSchema = z.object({
   max_price: z.number()
     .positive()
     .max(100000)
+    .describe("Maximum unit price per dish; independent from the complete cart/order budget")
     .optional(),
 
   min_rating: z.number()

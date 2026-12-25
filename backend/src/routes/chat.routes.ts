@@ -9,6 +9,7 @@ import { createGenieMcpClient, closeGenieMcpClient } from "../agent/mcp-client.j
 import { GENIE_SYSTEM_PROMPT } from "../agent/system-prompt.js";
 import { supabase } from "../config/supabase.js";
 import { recordConversationRestrictions } from "../services/conversation-restrictions.service.js";
+import { buildEmptyTurnResponse } from "../utils/chat-response.js";
 
 const router = Router();
 const limiter = rateLimit({ windowMs: 60_000, limit: 20, standardHeaders: true, legacyHeaders: false });
@@ -56,6 +57,11 @@ router.post("/", requireAuth, limiter, async (req, res) => {
   }
   let client;
   let executedToolCalls = 0;
+  let assistantText = "";
+  let hadSearch = false;
+  let everySearchWasEmpty = true;
+  let placeOrderSucceeded = false;
+  let placedOrderId: string | undefined;
   const startedAt = Date.now();
   try {
     const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user")?.content;
@@ -65,6 +71,14 @@ router.post("/", requireAuth, limiter, async (req, res) => {
       return;
     }
     const restrictions = latestUserMessage ? await recordConversationRestrictions(req.userId, conversationId, latestUserMessage) : await recordConversationRestrictions(req.userId, conversationId, "");
+    const priceLimitContext = [
+      restrictions.maxDishPrice !== undefined && restrictions.maxDishPrice !== null
+        ? `Hard per-dish price ceiling: ₹${restrictions.maxDishPrice}. Every search must preserve this ceiling.`
+        : "No active conversation-specific per-dish price ceiling.",
+      restrictions.maxOrderTotal !== undefined && restrictions.maxOrderTotal !== null
+        ? `Hard complete-order total ceiling including delivery charges: ₹${restrictions.maxOrderTotal}. This is separate from per-dish price.`
+        : "No active conversation-specific complete-order ceiling.",
+    ].join(" ");
     const temporalContext = await getTemporalContext(req.userId, latestUserMessage ?? "");
     client = await createGenieMcpClient(token, conversationId);
     const remoteTools = (await client.listTools()).tools;
@@ -85,6 +99,16 @@ router.post("/", requireAuth, limiter, async (req, res) => {
             result: result.structuredContent ?? result.content,
             duration_ms: Date.now() - toolStartedAt,
           };
+          if (remote.name === "search_restaurants") {
+            hadSearch = true;
+            const searchResult = result.structuredContent as { results?: unknown[] } | undefined;
+            if (!Array.isArray(searchResult?.results) || searchResult.results.length > 0) everySearchWasEmpty = false;
+          }
+          if (remote.name === "place_order" && result.isError !== true) {
+            placeOrderSucceeded = true;
+            const orderResult = result.structuredContent as { order_id?: unknown } | undefined;
+            if (typeof orderResult?.order_id === "string") placedOrderId = orderResult.order_id;
+          }
           if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-execution\ndata: ${JSON.stringify(execution)}\n\n`);
           return result.structuredContent ?? result.content;
         } catch {
@@ -95,7 +119,7 @@ router.post("/", requireAuth, limiter, async (req, res) => {
     }]));
     const result = streamText({
       model: google(process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"),
-      system: `${GENIE_SYSTEM_PROMPT}\n\n# TIME AND WEATHER CONTEXT\n${temporalContext}`,
+      system: `${GENIE_SYSTEM_PROMPT}\n\n# ACTIVE PRICE LIMITS\n${priceLimitContext}\n\n# TIME AND WEATHER CONTEXT\n${temporalContext}`,
       messages: parsed.data.messages,
       tools,
       stopWhen: stepCountIs(8),
@@ -108,8 +132,11 @@ router.post("/", requireAuth, limiter, async (req, res) => {
     res.setHeader("Connection", "keep-alive");
     res.flushHeaders();
     for await (const part of result.fullStream) {
+      if (part.type === "text-delta") assistantText += part.text;
       res.write(`event: ${part.type}\ndata: ${JSON.stringify(part)}\n\n`);
     }
+    const emptyTurnResponse = buildEmptyTurnResponse({ assistantText, hadSearch, everySearchWasEmpty, placeOrderSucceeded, placedOrderId });
+    if (emptyTurnResponse) res.write(`event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: emptyTurnResponse })}\n\n`);
     const usage = await result.totalUsage;
     res.write(`event: evaluation-metrics\ndata: ${JSON.stringify({ usage, tool_calls: executedToolCalls, latency_ms: Date.now() - startedAt })}\n\n`);
     res.end();

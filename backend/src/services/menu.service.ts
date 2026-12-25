@@ -15,6 +15,7 @@ import type {
     Diet,
     VegType,
 } from "../utils/food-safety.js";
+import { mergeDietRestrictions, type ExtractedRestrictions } from "../utils/conversation-safety.js";
 
 
 // =====================================================
@@ -81,7 +82,8 @@ export class MenuError extends Error {
 
 export async function getMenu(
     userId: string,
-    restaurantId: string
+    restaurantId: string,
+    restrictions: ExtractedRestrictions = { allergens: [], diet: null }
 ): Promise<MenuResponse> {
 
 
@@ -219,12 +221,18 @@ export async function getMenu(
     const menu: z.infer<typeof menuDishSchema>[] = [];
 
 
+    const effectiveDiet = restrictions.diet ? mergeDietRestrictions(profile.diet as Diet, restrictions.diet) : profile.diet as Diet;
+    const effectiveAllergens = [...new Set([...(profile.allergens ?? []), ...restrictions.allergens])];
     for (const dish of dishes ?? []) {
+
+        if (restrictions.maxDishPrice !== undefined && restrictions.maxDishPrice !== null && Number(dish.price) > restrictions.maxDishPrice) {
+            continue;
+        }
 
         const safety = validateFoodSafety(
             {
-                diet: profile.diet as Diet,
-                allergens: profile.allergens,
+                diet: effectiveDiet,
+                allergens: effectiveAllergens,
             },
             {
                 veg_type: dish.veg_type as VegType,

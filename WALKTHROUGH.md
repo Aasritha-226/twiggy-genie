@@ -6,7 +6,7 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 
 1. Install Node.js 20 or newer.
 2. Copy `backend/.env.example` to `backend/.env` and enter your own Supabase and Gemini settings. Keep this file private.
-3. Apply every SQL file in `supabase/migrations` to a dedicated Supabase project in numeric order, including 007 and 008. Load the supplied restaurants and dishes using `data/README.md`.
+3. Apply every SQL file in `supabase/migrations` to a dedicated Supabase project in numeric order, including migration 009. The user's connected database has 008 applied; 009 is pending and is required before restarting this revision. Load the supplied restaurants and dishes using `data/README.md`.
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Check `http://localhost:5000/api/health` if data does not load.
 
@@ -47,7 +47,7 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-The connected database migration 008 and local integrations are user-verified. Public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
+The connected database migration 008 and previous local integrations are user-verified; migration 009 must be applied before running the updated backend. Public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
 
 ### Render deployment steps
 
