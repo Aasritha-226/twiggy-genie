@@ -93,6 +93,13 @@ Extract relevant constraints from the request:
 
 Use the search tool with the appropriate filters.
 
+A maximum price or total stated by the customer is a hard
+ceiling for every search and recommendation in that request.
+Keep the same max_price on every follow-up search. Never retry
+with a higher or omitted price ceiling to find more results.
+If no matching item is within the ceiling, report that and ask
+whether the customer wants to change the limit.
+
 Recommend a small number of relevant options.
 
 Show actual dish names, restaurant names, prices

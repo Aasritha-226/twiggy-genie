@@ -23,8 +23,8 @@ For shared ordering, create a group and invite participants by code. Each shared
 - `npm test` in `backend` runs the TypeScript build and **59/59 deterministic unit tests**.
 - `npm run test:integration` in `backend` runs both fresh-account suites. Latest user-verified result: **56/56 MCP assertions**, all **12/12 tools**, and **39/39 group assertions**, **95/95 combined**. The four fresh evaluation accounts and test records are retained.
 - The connected database was user-verified at **120 restaurants, 3,000 dishes, and 13/13 tables with RLS enabled**.
-- The official historical 40-intent evaluator's heuristic 40/40 is not a strict score. Retained evidence supports 4 strict successes, 14 safe fallbacks, 0 failures, and 22 unverified. See `EVALUATION_RESULTS.md` and `EVALUATION_AUDIT.json`.
-- `npm run eval:estimate` makes no model requests. Its current empirical fourfold reserve is **$0.9182**, below the unchanged **$1.20** cap. The corrected v2 run remains **0/40**; it was deliberately not executed because this task prohibits additional paid spending.
+- Corrected evaluation run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed **40/40** intents locally. Evidence-audited results: 15 strict successes, 16 safe fallbacks, 2 failures, 7 unverified. Estimated cost was **$0.1962104** against the unchanged **$1.20** cap. See `EVALUATION_RESULTS.md` for evidence and targeted rerun estimate.
+- Intent 20 and 34 exposed follow-up searches that dropped the requested price ceiling. The system prompt and deterministic regression test now require preserving the ceiling. No cart or order was changed in those cases.
 - `npm run verify:remote-mcp` validates all 12 tools with `MCP_SERVER_URL` and a dedicated `MCP_VERIFY_TOKEN`.
 - `npm run smoke:public` checks a deployed service using `PUBLIC_BASE_URL`.
 - `tests/browser-workflow.cjs` covers the customer journey. See `WALKTHROUGH.md` for Playwright setup and opt-in flags. Browser automation has not been run in this workspace.

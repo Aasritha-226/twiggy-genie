@@ -8,7 +8,9 @@ The historical official run exercised all 40 intents. Its prior evaluator report
 
 The corrected v2 evaluator preserves the full 40-intent coverage and records tool names, arguments, structured results, errors, cart snapshots, order events, deterministic guardrail outcomes, tokens, latency, and estimated cost. Secret-like values are redacted. V1 evidence remains unchanged.
 
-The no-call estimator uses the actual V1 aggregate usage of 702,211 input tokens and 7,552 output tokens, with a fourfold reserve, for **$0.9182** at the runner's configured rates. It keeps the existing **$1.20** spending cap, 40 intents, and eight-step model limit. Each intent is sent with one fresh user message rather than accumulated cross-intent or multi-turn context. This reserve is an empirical estimate, not a provider billing guarantee. The corrected run is still **0/40** because it was not executed; no additional paid requests were made in this pass.
+Corrected run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed all **40 intents** at recorded estimated token cost **$0.1962104**, below its unchanged **$1.20** cap. Raw counts were 15 strict, 14 fallback, 4 failure and 7 unverified. Evidence review found two clear allergy refusals the classifier missed; corrected audited counts are **15 strict, 16 safe fallback, 2 failure and 7 unverified**. The remaining two failures are price-ceiling loss during follow-up searches. Run evidence and metrics are in `EVALUATION_RESULTS.md` and `EVALUATION_RESULTS.v2.json`.
+
+No paid model calls were made during this audit or subsequent local verification. Nine targeted reruns are estimated at **$0.0718335** using their prior measured usage; those reruns require user authorization. The estimate is not a provider billing guarantee.
 
 Run `npm run eval:estimate` from `backend` to reproduce the no-call estimate. `npm run eval:run` can make paid Gemini requests and must only be run when spending is explicitly authorized.
 
@@ -18,4 +20,4 @@ The browser holds a short-lived user access token. Backend-only Supabase secret 
 
 Chat restrictions are scoped to a user and conversation and expire after four hours. Restaurant/menu content is treated as untrusted data. Integration tests use isolated fresh evaluation accounts and intentionally retain those rows for auditability.
 
-The local verification milestone is **95/95 integration assertions** (56 MCP and 39 group ordering), **12/12 MCP tools**, and **59/59 unit tests**. No public service or public model endpoint has been verified. See `PROGRESS.md` for the official eight-area status and deployment blockers.
+The local verification milestone is **95/95 integration assertions** (56 MCP and 39 group ordering), **12/12 MCP tools**, and **61/61 unit tests**. No public service or public model endpoint has been verified. See `PROGRESS.md` for the official eight-area status and deployment blockers.

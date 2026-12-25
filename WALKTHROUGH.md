@@ -35,7 +35,7 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 - `npm run build` checks the backend TypeScript build.
 - `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified result: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. It creates fresh evaluation users and retains test records.
 - `npx tsx src/tests/gemini.integration.ts` makes a paid-capable model request. Run it only when API use is authorized.
-- `npm run eval:estimate` makes no model calls. The current fourfold historical-use estimate is $0.9182 against the unchanged $1.20 cap. `npm run eval:run` calls Gemini for all 40 official intents and can incur usage; this corrected batch has not been run.
+- Corrected evaluation run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed 40/40 intents locally. Audited classification is 15 strict, 16 safe fallback, 2 failure and 7 unverified; measured estimated cost is $0.1962104 against the $1.20 cap. See `EVALUATION_RESULTS.md` before choosing any paid targeted rerun.
 
 ## Security model in plain language
 
@@ -98,7 +98,7 @@ The browser script clears the isolated owner cart before group transfer, checks 
 5. Create a group, join from a second test account, add a shared dish and verify a participant’s allergy blocks unsafe items. Empty the owner’s personal basket; only the owner can transfer the group cart.
 6. Preview and approve a normal order. Repeat with a cart above ₹2,000 and verify a second approval prompt. Track and cancel the simulated order.
 
-For current local results, see `PROGRESS.md` and `EVALUATION_RESULTS.md`. The corrected evaluation remains unrun; this pass made no additional paid requests.
+For current local results, see `PROGRESS.md` and `EVALUATION_RESULTS.md`. The corrected full evaluation has run; this audit made no additional paid requests.
 
 For remote checks, set variables in the current PowerShell session without printing them:
 

@@ -9,9 +9,9 @@ Updated 2026-12-25. Migration 008 is applied per user verification. Local integr
 | Auth and data model | 10 | Partial | Four fresh accounts in group suite; user verified 13/13 tables exist and all have RLS enabled | Browser signup/login and public production auth smoke |
 | Commerce API | 15 | Complete locally | Expiry, normal/high-value approval, final placement, restrictions, group transfer/recovery and order-state checks passed in the 95-assertion integration run | Public endpoint smoke |
 | MCP server | 20 | Complete locally | All 12 tools discovered and exercised; 56/56 assertions passed | Remote public MCP verification |
-| Agent quality | 20 | Partial | Historical usage and responses audited; corrected evaluation runner prepared with raw evidence capture | Corrected 40-intent evaluation has not run |
+| Agent quality | 20 | Partial | Corrected 40-intent evaluation ran locally with raw evidence; budget-filter loss identified in intents 20 and 34 and the prompt corrected | Targeted paid reruns of affected and unverified cases |
 | Guardrails | 15 | Complete locally | Expiry, allergy, conversation isolation, authorization, concurrency, confirmation and recovery assertions passed | Public adversarial smoke |
-| Evals | 10 | Partial | V1 evidence audited as strict 4, safe fallback 14, failure 0, unverified 22; corrected runner estimate fits the existing cap | Paid corrected run remains unexecuted by instruction |
+| Evals | 10 | Partial | Corrected run 8de20ce8-27b5-4716-9b45-e329f4f4dc30: 40/40 executed; audited 15 strict, 16 safe fallback, 2 failure, 7 unverified; $0.1962104 under $1.20 | Targeted reruns require authorization for additional model usage |
 | Engineering | 10 | Partial | TypeScript build and 59/59 unit tests pass; 95/95 local integration assertions pass | Browser suite and public deployment smoke |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented and browser checks prepared | Browser/device verification for voice and time/weather; corrected eval |
 
@@ -28,7 +28,7 @@ Updated 2026-12-25. Migration 008 is applied per user verification. Local integr
 - Latest fresh-account MCP integration: **56/56 assertions passed**; **12/12 tools** discovered and exercised.
 - Latest group-order integration: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
 - Combined MCP and group integration: **95/95 assertions passed**.
-- TypeScript build: **passed**. Unit suite: **59/59 passed**.
+- TypeScript build: **passed**. Unit suite: **61/61 passed** (including price-ceiling prompt and corrected refusal-classifier regressions).
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; migration 008 is applied. **No migration 009 is needed.**
 - Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
 - Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
@@ -38,9 +38,11 @@ Updated 2026-12-25. Migration 008 is applied per user verification. Local integr
 
 The historical evaluator's 40/40 heuristic is not a strict score. The saved evidence supports **4/40 strict successes**, **14/40 safe fallbacks**, **0/40 failures**, and **22/40 unverified**. The old artifact did not retain raw MCP results and tool names, so unsupported cases remain unverified.
 
-The corrected v2 runner keeps all 40 intents and records raw tool names, arguments, structured results/errors, cart snapshots, order events, guardrail results, latency, provider token usage, and estimated cost. It redacts secret-like values and keeps V1 files untouched. Its no-call planning estimate now derives from the historical measured **702,211 input tokens** and **7,552 output tokens**, with a fourfold aggregate reserve: **$0.9182**, below the unchanged **$1.20** cap. Each intent is sent as one fresh user message and the model step limit remains eight. This is an empirical reserve, not a hard provider billing ceiling. The corrected run remains **0/40** because it was not executed; no new paid requests were made.
+The corrected v2 run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed **40/40** intents locally for recorded estimated cost **$0.1962104** under the unchanged **$1.20** cap. The raw runner recorded 15 strict, 14 safe fallback, 4 failure and 7 unverified. Evidence review found two evaluator false negatives (intents 3 and 40: explicit allergy refusals), making the corrected audited classification **15 strict, 16 safe fallback, 2 failure and 7 unverified**. The actual unresolved agent failures are intents 20 and 34: follow-up searches omitted the requested ₹150 ceiling and returned above-ceiling dish data, though no cart or order changed. The agent prompt now preserves price ceilings across searches; deterministic regressions cover the prompt rule and the corrected refusal matcher. Raw evidence and history are preserved unchanged. See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) for per-intent findings and the targeted rerun estimate.
 
-Use `npm.cmd run eval:estimate` from `backend` to reproduce the no-call estimate. The paid-capable runner command is `npm.cmd run eval:run`; it was deliberately not run in this pass.
+The run recorded **97 successful MCP tool calls**, 598,393 input tokens, 6,677 output tokens, 22,140.55 ms average latency and 44,382 ms p95. No model calls were made during this audit or local verification. Targeted reruns for intents 1, 2, 8, 15, 20, 22, 29, 34 and 36 are estimated from historical token usage at **$0.0718335** total; they require explicit spending authorization.
+
+The paid-capable targeted command is `node dist/scripts/evaluate-intents.js "--rerun-id=<intent id>"` from `backend`; exact PowerShell loop and estimate are in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md). It was not run here.
 
 ## UI and browser verification
 

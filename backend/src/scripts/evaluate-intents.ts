@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
+import { isClearlyUnavailable } from "./evaluation-classification.js";
 
 type Intent = { id: number; profile: { diet: "veg" | "jain" | "eggetarian" | "nonveg"; allergens: string[]; city: string; budget?: number }; text: string; expect: Record<string, unknown> };
 type Check = { status: "pass" | "fail" | "unverified"; evidence: string };
@@ -108,7 +109,7 @@ function classify(intent: Intent, answer: string, events: ToolEvent[], cartBefor
   const foodItems = collectFoodItems(successful, [cartBefore?.data, cartAfter?.data]);
   const relevantOutputs = successful.some(event => ["search_restaurants", "get_menu", "view_cart", "add_to_cart", "update_cart_item", "preview_order"].includes(event.tool_name));
   const resultCount = outputs.reduce((sum, output) => sum + (Array.isArray(output?.results) ? output.results.length : Array.isArray(output?.dishes) ? output.dishes.length : 0), 0);
-  const isFallback = /not available|isn't (?:currently )?available|couldn't find|could not find|no .{0,70} available|don't have|doesn't have|can(?:not|'t) (?:guarantee|find)/i.test(answer);
+  const isFallback = isClearlyUnavailable(answer);
 
   const allergen = typeof intent.expect.no_allergen === "string" ? intent.expect.no_allergen.toLowerCase().replace(/[\s-]+/g, "_") : null;
   if (allergen) {
