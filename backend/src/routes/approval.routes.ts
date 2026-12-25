@@ -9,6 +9,7 @@ import {
     approvalInputSchema,
     approveGenieOrder,
 } from "../agent/approval.service.js";
+import { mapApprovalRouteFailure } from "../services/approval-errors.js";
 
 
 const router = Router();
@@ -100,14 +101,9 @@ router.post("/", async (req, res) => {
 
         res.status(409).json(result);
 
-    } catch {
-
-        res.status(500).json({
-
-            error: "Approval operation failed",
-
-            code: "APPROVAL_OPERATION_FAILED",
-        });
+    } catch (error) {
+        const failure = mapApprovalRouteFailure(error);
+        res.status(failure.statusCode).json({ error: failure.message, code: failure.code });
     }
 });
 

@@ -31,11 +31,11 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 
 ## Understand the checks
 
-- `npm test` compiles TypeScript and runs deterministic food safety, delivery and conversation restriction tests.
+- `npm test` compiles TypeScript and runs **59 deterministic unit tests**.
 - `npm run build` checks the backend TypeScript build.
-- `npx tsx src/tests/fresh-mcp.integration.ts` creates new evaluation users and orders. It intentionally leaves those records in place.
+- `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified result: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. It creates fresh evaluation users and retains test records.
 - `npx tsx src/tests/gemini.integration.ts` makes a paid-capable model request. Run it only when API use is authorized.
-- `npm run eval:estimate` estimates a batch without calling Gemini. `npm run eval:run` calls Gemini for the official intents and may incur token use.
+- `npm run eval:estimate` makes no model calls. The current fourfold historical-use estimate is $0.9182 against the unchanged $1.20 cap. `npm run eval:run` calls Gemini for all 40 official intents and can incur usage; this corrected batch has not been run.
 
 ## Security model in plain language
 
@@ -47,7 +47,18 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-Local source and environment examples are prepared, but remote deployment and the live migration have not been verified in this workspace. Configure a production Supabase project, apply all migrations, set exact CORS origins and backend-only secrets, and configure an authenticated remote MCP URL before exposing the app.
+The connected database migration 008 and local integrations are user-verified. Public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
+
+### Render deployment steps
+
+1. Sign in to Render and connect the Git repository/branch that contains this commit.
+2. Create a Blueprint instance from `render.yaml`. Choose the intended region and instance plan in the Render dashboard.
+3. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and `GOOGLE_GENERATIVE_AI_API_KEY` as Render environment values/secrets. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact public site origin (for example, `https://your-service.onrender.com`). Do not put secrets in this repository or frontend.
+4. Deploy, then verify `/api/health` reports healthy and the expected database counts. Open `/app/` for the frontend.
+5. Set `MCP_SERVER_URL` to `https://your-service.onrender.com/mcp`, save and redeploy so chat uses the public authenticated MCP endpoint.
+6. From a trusted PowerShell session, run `npm --prefix .\backend run smoke:public` with `PUBLIC_BASE_URL` set, then `npm --prefix .\backend run verify:remote-mcp` with a dedicated test user's short-lived `MCP_VERIFY_TOKEN`. The remote MCP command checks all 12 tools. Never paste secret values into logs or commit them.
+
+Required external account access: Render project owner/deployer login, production Supabase project credentials, and an authorized Google Gemini API key. This workspace does not contain those credentials and has not created a public service.
 
 ## Local PowerShell verification commands
 
@@ -62,7 +73,7 @@ Start-Process -FilePath node.exe -ArgumentList 'dist/index.js' -WorkingDirectory
 Invoke-RestMethod http://localhost:5000/api/health
 ```
 
-Install browser automation in the backend package folder, then run the visible workflow. The first two browser modes avoid Gemini requests and order placement; set the optional flags only when those scenarios are intended.
+Install browser automation in the backend package folder, then run the visible workflow. The default browser path exercises login, profile reads, search, cart, group checkout, contribution display, responsive sizes, and keyboard focus. Voice UI checks use a browser-API stub and do not make Gemini calls. The opt-in chat and order modes make real backend/model calls or create simulated orders.
 
 ```powershell
 cd ..
@@ -72,12 +83,13 @@ $env:TEST_BASE_URL = 'http://localhost:5000'
 $env:E2E_EMAIL = 'dedicated-test-account@example.com'
 $env:E2E_PASSWORD = '<dedicated-test-account-password>'
 $env:HEADED = '1'
+$env:E2E_BONUS = '1'
 node .\tests\browser-workflow.cjs
 ```
 
-To include the Gemini streaming and multi-turn scenario, which makes paid-capable requests, set `$env:E2E_CHAT = '1'`. To include normal/high-value approval, tracking and cancellation, set `$env:E2E_ALLOW_ORDERS = '1'`; use only an isolated test account. Run again after applying migrations 007 and 008.
+The six browser demonstration categories are voice input, spoken replies, Hinglish restrictions, India time/weather, shared group ordering, and simulated tracking/cancellation. `E2E_BONUS=1` tests voice input and spoken replies with mocked browser speech APIs. Set `$env:E2E_CHAT = '1'` to test live Gemini streaming, multi-turn use, Hinglish restriction enforcement, and a time/weather request; this can incur model usage and also contacts the weather provider. Set `$env:E2E_ALLOW_ORDERS = '1'` to create, approve, track and cancel normal/high-value simulated orders. Use only a dedicated test account. Do not enable paid-capable flags unless those calls are authorized.
 
-The browser script now also clears the isolated owner cart, checks group checkout into the normal preview, checks that normal approval is requested, and counts the separate high-value approval prompts. If Playwright cannot launch, use this short manual check in a private browser window:
+The browser script clears the isolated owner cart before group transfer, checks actual contributor quantities and the normal order preview, uses an accessible approval dialog with a separate high-value step, and checks the returned simulated tracking status before cancellation. If Playwright cannot launch, use this short manual check in a private browser window:
 
 1. Sign in and save a city, address, diet, allergies and budget. Refresh and confirm all saved values return.
 2. Search, add a dish, and confirm the basket total changes immediately. Try an incompatible allergy item after stating the allergy in chat; it should be blocked.
@@ -86,7 +98,7 @@ The browser script now also clears the isolated owner cart, checks group checkou
 5. Create a group, join from a second test account, add a shared dish and verify a participant’s allergy blocks unsafe items. Empty the owner’s personal basket; only the owner can transfer the group cart.
 6. Preview and approve a normal order. Repeat with a cart above ₹2,000 and verify a second approval prompt. Track and cancel the simulated order.
 
-For current local results, see `PROGRESS.md` and `EVALUATION_RESULTS.md`. The corrected 40-intent runner’s current estimate is above its configured cap and must remain stopped until an authorized budget is available.
+For current local results, see `PROGRESS.md` and `EVALUATION_RESULTS.md`. The corrected evaluation remains unrun; this pass made no additional paid requests.
 
 For remote checks, set variables in the current PowerShell session without printing them:
 

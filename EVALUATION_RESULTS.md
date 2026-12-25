@@ -32,8 +32,8 @@ The zero-violation value is the runner’s recorded value, not independently ver
 ## Existing independent evidence
 
 - Configured `gemini-3.5-flash-lite` connectivity succeeded in one prior 20-token request.
-- All 12 authenticated MCP tools were previously exercised in the fresh-account integration (38 assertions at that time).
+- Latest user-verified authenticated MCP integration exercised all 12 tools in 56/56 assertions. The group-order suite passed 39/39; combined integration was 95/95.
 - The no-call estimate and original paid run are in `EVALUATION_RESULTS.json`; `EVALUATION_AUDIT.json` contains the strict/fallback/unverified intent IDs and evidence limits.
 - `EVALUATION_RESULTS.v2.json` is the output target for the corrected evidence runner. Each case stores actual tool names/arguments/results/status/duration, cart before/after, order events, deterministic diet/allergen/budget/clarification/approval checks, token usage, latency and estimated cost. Secret-like fields and strings are redacted; the v1 result and audit history are preserved.
-- The corrected no-call estimate is **$1.2434** for up to 320 model steps (2,011,470 input tokens and 256,000 output tokens) against the configured **$1.20** cap. `npm run eval:run` refuses to start at this estimate. The corrected run executed **0/40** this pass; no additional paid calls were made.
+- The corrected no-call estimate is **$0.9182** against the configured **$1.20** cap. It is calculated from the saved measured usage for all 40 historical intents (702,211 input tokens and 7,552 output tokens) with a fourfold aggregate reserve. The runner retains the eight-step per-intent bound and sends one fresh user message for each independent intent. This is a planning reserve, not a provider hard ceiling. The corrected run remains **0/40** because this pass explicitly prohibits additional paid spending; all 40 cases and raw-evidence capture remain prepared for a future authorized run.
 - Saved v1 history remains separate from corrected v2 output. The strict/fallback/unverified numbers above are evidence classifications, not a claim that the historical run was rerun.

@@ -1,42 +1,34 @@
 # Twiggy Genie
 
-AI food discovery and simulated ordering for India AI Open 2026 Round 2. The backend uses Express, Supabase and authenticated MCP tools. No real payment or delivery is performed.
+Twiggy Genie is an AI food discovery and simulated ordering demo. It uses an Express backend, Supabase/PostgreSQL, Gemini, and authenticated MCP tools. It does not take payment or arrange real delivery.
 
-## Backend quick start
+## Run locally
 
-1. Install Node.js 20 or later and dependencies in `backend` with `npm ci`.
-2. Copy `backend/.env.example` to `backend/.env` and fill in your own Supabase URL, publishable key, secret key and Gemini API key. Keep `.env` private.
-3. Apply migrations `001` through `008` in `supabase/migrations` to a dedicated Supabase project, then load the dataset as described in `data/README.md`. Migration 007 creates conversation-scoped restrictions. Migration 008 adds shared group orders. Both are additive and leave existing commerce rows intact.
-4. Run `npm run dev` from `backend`. Health: `GET /api/health`.
-5. Run `npm test` for build plus isolated food safety, delivery and conversation-safety tests. `npm run build` compiles TypeScript.
+1. Install Node.js 20 or later.
+2. In `backend`, copy `.env.example` to `.env` and supply a dedicated Supabase project URL, publishable key, server-only secret, and Gemini API key. Keep `.env` private.
+3. Apply migrations `001` through `008` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. The connected user database has migration 008 applied; no migration 009 is required.
+4. From `backend`, run `npm ci`, then `npm run dev`.
+5. Open `http://localhost:5000/app/`. Health is `http://localhost:5000/api/health`; authenticated MCP is `/mcp`.
 
-The backend also serves the browser app same-origin at `http://localhost:5000/app/`. You can separately serve `frontend` with a static web server; add its exact origin to `CORS_ORIGINS` before making cross-origin API requests. For a remote backend, change the page API target in the browser console with `localStorage.setItem('genie-api', 'https://your-api-host')` before refresh.
+Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to exact comma-separated origins. Keep Supabase secret and Gemini keys in the backend runtime only. For the same-origin Render deployment, set `MCP_SERVER_URL` to the service's public URL ending in `/mcp` and `GEMINI_MODEL=gemini-3.5-flash-lite`.
 
-Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to comma-separated exact production origins. Keep the Supabase secret and Gemini API key only in the backend runtime. `MCP_SERVER_URL` is the backend’s authenticated Streamable HTTP MCP endpoint; for a same-service deployment use `https://your-service-host/mcp`. Set `GEMINI_MODEL=gemini-3.5-flash-lite`.
+## Product flows
 
-## Demo walkthrough
+Sign in, save city/address/diet/allergies/budget, search real dataset dishes, inspect dietary and allergen metadata, add to the cart, and review the actual order preview. The custom approval dialog records explicit approval; orders above ₹2,000 require a separate second approval. Order progress is simulated and comes from the database tracking endpoint.
 
-Create a user with `/api/auth/signup`, sign in at `/api/auth/login`, and use the returned bearer token. Save city, delivery address, diet, allergies and budget via `/api/profile`. Discover dishes using `/api/search`; add an exact returned dish ID via `/api/cart/items`; review with `/api/orders/preview`. Show that preview to the user and wait for a new explicit approval action. For totals above ₹2,000, request a distinct second approval and call `/api/orders/confirm-extra` before `/api/orders/place`. Track and cancel only the signed-in user's orders.
+For shared ordering, create a group and invite participants by code. Each shared dish is validated against all participants. Contributors' quantity shares are displayed. The owner transfers the group cart through standard preview and approval. A database trigger rechecks participant restrictions at final placement.
 
-## Verification status
+## Verification
 
-- Latest TypeScript build: passing.
-- Latest deterministic unit suite: 42/42 passing.
-- Configured Gemini connectivity: succeeded in a prior one-request 20-token check.
-- All 12 authenticated MCP tools: discovered and exercised in a prior fresh-account integration with 38 assertions.
-- Official intents: 40 executed. Strict outcomes supported by saved evidence: 4; safe fallback: 14; unverified: 22. The prior runner’s 40/40 heuristic is not a strict success rate because raw tool results and names were not retained. See `EVALUATION_RESULTS.md` and `EVALUATION_AUDIT.json`.
-- Group integration, current expiry/high-value bypass tests, browser suite and deployment smoke tests: prepared, not run in this continuation.
-- Corrected evaluation runner is ready, but its current no-call estimate is **$1.2434**, above the configured **$1.20** API cap. It refuses to start, so the corrected batch remains 0/40.
+- `npm test` in `backend` runs the TypeScript build and **59/59 deterministic unit tests**.
+- `npm run test:integration` in `backend` runs both fresh-account suites. Latest user-verified result: **56/56 MCP assertions**, all **12/12 tools**, and **39/39 group assertions**, **95/95 combined**. The four fresh evaluation accounts and test records are retained.
+- The connected database was user-verified at **120 restaurants, 3,000 dishes, and 13/13 tables with RLS enabled**.
+- The official historical 40-intent evaluator's heuristic 40/40 is not a strict score. Retained evidence supports 4 strict successes, 14 safe fallbacks, 0 failures, and 22 unverified. See `EVALUATION_RESULTS.md` and `EVALUATION_AUDIT.json`.
+- `npm run eval:estimate` makes no model requests. Its current empirical fourfold reserve is **$0.9182**, below the unchanged **$1.20** cap. The corrected v2 run remains **0/40**; it was deliberately not executed because this task prohibits additional paid spending.
+- `npm run verify:remote-mcp` validates all 12 tools with `MCP_SERVER_URL` and a dedicated `MCP_VERIFY_TOKEN`.
+- `npm run smoke:public` checks a deployed service using `PUBLIC_BASE_URL`.
+- `tests/browser-workflow.cjs` covers the customer journey. See `WALKTHROUGH.md` for Playwright setup and opt-in flags. Browser automation has not been run in this workspace.
 
-Group ordering: Create a group in the “Shared group order” panel, send the code to participants, and have each participant sign in and join. Each member’s saved diet and allergens are captured for that group. A dish is rejected if any member cannot have it. Members can adjust the shared cart; only the owner can start checkout. The owner’s personal cart must be empty. The group cart and combined restrictions transfer atomically. A database trigger rechecks current cart dishes against every participant before order insertion, and another trigger marks the group consumed with its order ID. Both run in the order transaction before the normal preview, explicit approval and separate over-₹2,000 approval flow can complete.
+## Deployment preparation
 
-## Checks and deployment
-
-- `npm test` builds TypeScript and runs 42 deterministic tests.
-- `npm run test:integration` requires a running backend and migrations 001–008; it uses fresh evaluation accounts and retains them.
-- `npm run eval:audit` audits the saved 40-intent run offline without calling Gemini.
-- `npm run verify:remote-mcp` checks all 12 remote tools using `MCP_SERVER_URL` and `MCP_VERIFY_TOKEN`.
-- `npm run smoke:public` checks the public app, API health and frontend using `PUBLIC_BASE_URL`.
-- `tests/browser-workflow.cjs` is the Playwright browser walkthrough. Local PowerShell setup commands are in `WALKTHROUGH.md`.
-
-The Dockerfile runs the compiled backend and serves the existing frontend from the same service. `render.yaml` is an optional Render blueprint. Deployment has not been performed. See [ARCHITECTURE.md](ARCHITECTURE.md), [WALKTHROUGH.md](WALKTHROUGH.md), and `data/README.md` for details.
+The Docker image builds TypeScript, includes the existing frontend, serves `/app/`, `/api/health`, and `/mcp`, and starts with `node dist/index.js`. `render.yaml` is a Render blueprint. Deployment still requires an authenticated Render account, production Supabase/Gemini configuration, exact origins, and the public service URL. See `ARCHITECTURE.md`, `WALKTHROUGH.md`, `AI_USAGE.md`, and `PROGRESS.md`.

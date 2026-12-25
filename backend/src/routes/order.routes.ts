@@ -6,6 +6,7 @@ import { requireAuth } from "../middleware/auth.middleware.js";
 import { supabase } from "../config/supabase.js";
 import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
 import { assertCartMeetsConversationRestrictions, RestrictionGuardError } from "../services/restriction-guard.service.js";
+import { createPlaceOrderHandler } from "./place-order.handler.js";
 
 import {
     previewOrder,
@@ -173,47 +174,13 @@ router.post("/confirm-extra", async (req, res) => {
 // POST /api/orders/place
 // =====================================================
 
-router.post("/place", async (req, res) => {
-    try {
-        const parsed = confirmationInputSchema.safeParse(
-            req.body
-        );
-
-        if (!parsed.success) {
-            res.status(400).json({
-                error: "A valid confirmation ID is required",
-                code: "INVALID_CONFIRMATION_INPUT",
-                details: parsed.error.issues,
-            });
-
-            return;
-        }
-
-        const userId = getUserId(req);
-        await assertCartMeetsConversationRestrictions(userId, await getConversationRestrictions(userId, req.header("x-genie-conversation-id")));
-
-        // This route is called after an authenticated customer explicitly
-        // approves the preview in the checkout interface.
-        const { error: approvalError } = await supabase.rpc(
-            "record_initial_approval",
-            { p_user_id: userId, p_confirmation_id: parsed.data.confirmation_id }
-        );
-        if (approvalError) {
-            res.status(409).json({ error: "Please review the current order preview again", code: "INITIAL_APPROVAL_FAILED" });
-            return;
-        }
-
-        const order = await placeOrder(
-            userId,
-            parsed.data.confirmation_id
-        );
-
-        res.status(201).json(order);
-
-    } catch (error) {
-        handleOrderError(error, res);
-    }
-});
+router.post("/place", createPlaceOrderHandler({
+    assertRestrictions: async (userId, conversationId) =>
+        assertCartMeetsConversationRestrictions(userId, await getConversationRestrictions(userId, conversationId)),
+    recordInitialApproval: async (userId, confirmationId) =>
+        await supabase.rpc("record_initial_approval", { p_user_id: userId, p_confirmation_id: confirmationId }),
+    placeOrder,
+}));
 
 
 // =====================================================

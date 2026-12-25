@@ -1,8 +1,9 @@
 
 import dotenv from "dotenv";
 import { createClient } from "@supabase/supabase-js";
+import { fetchWithTimeout } from "../utils/fetch-timeout.js";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseSecretKey = process.env.SUPABASE_SECRET_KEY;
@@ -20,6 +21,7 @@ export const supabase = createClient(
     auth: {
       autoRefreshToken: false,
       persistSession: false
-    }
+    },
+    global: { fetch: (input, init) => fetchWithTimeout(input, init, 15_000) }
   }
 );

@@ -11,8 +11,29 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
   try {
-    await page.addInitScript(() => { localStorage.clear(); sessionStorage.clear(); });
+    await page.addInitScript(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+      window.__genieSpoken = [];
+      window.SpeechRecognition = class {
+        start() {
+          setTimeout(() => this.onresult?.({ results: [[{ transcript: "Find a vegetarian dinner, no peanuts" }]] }), 0);
+          this.onend?.();
+        }
+      };
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+      window.speechSynthesis = { speak: utterance => window.__genieSpoken.push(utterance.text) };
+    });
     await page.goto(`${base}/app/`);
+    await page.getByRole("link", { name: "Discover" }).waitFor();
+    await page.keyboard.press("Tab");
+    if (!(await page.locator(".skip-link").evaluate(node => node === document.activeElement))) throw new Error("Keyboard navigation did not reach the skip link first");
+    for (const width of [390, 768, 1365]) {
+      await page.setViewportSize({ width, height: 900 });
+      const dimensions = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
+      if (dimensions.content > dimensions.viewport + 1) throw new Error(`Responsive layout overflows at ${width}px (${dimensions.content}px content)`);
+    }
+    await page.setViewportSize({ width: 1365, height: 900 });
     if (!(await page.locator("#chat-send").isDisabled()) || !(await page.locator("#profile-budget").isDisabled())) throw new Error("Protected controls should be disabled while signed out");
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.locator("#auth-email").fill(email);
@@ -23,13 +44,38 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     await page.waitForFunction(diet => document.querySelector("#profile-diet")?.value === diet, savedProfile.diet);
     if ((await page.locator("#profile-allergens").inputValue()) !== (savedProfile.allergens || []).join(", ")) throw new Error("Saved allergy preferences did not load into the profile form");
     if ((await page.locator("#profile-budget").inputValue()) !== String(savedProfile.budget ?? "")) throw new Error("Saved budget preference did not load into the profile form");
+    await page.locator("#profile-budget").fill(String(savedProfile.budget || 500));
+    await page.locator("#save-profile").click();
+    await page.getByText("Preferences saved. Recommendations will respect them.").waitFor();
+    const persistedBudget = await page.evaluate(async () => fetch("/api/profile", { headers: { Authorization: `Bearer ${localStorage.getItem("genie-token")}` } }).then(response => response.json()).then(profile => profile.budget));
+    if (persistedBudget !== Number(savedProfile.budget || 500)) throw new Error("Budget preference was not saved to the backend profile");
     await page.locator("#voice-replies").click();
     if (await page.locator("#voice-replies").getAttribute("aria-pressed") !== "true") throw new Error("Voice reply setting did not toggle");
     await page.locator("#voice-replies").click();
 
+    if (process.env.E2E_BONUS === "1") {
+      let spokenChatBody;
+      await page.route("**/api/chat", async route => {
+        spokenChatBody = route.request().postDataJSON();
+        const frames = [
+          `event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: "A vegetarian option is ready to review." })}\n\n`,
+          `event: evaluation-metrics\ndata: ${JSON.stringify({ type: "evaluation-metrics", usage: { inputTokens: 1, outputTokens: 1 } })}\n\n`,
+        ].join("");
+        await route.fulfill({ status: 200, contentType: "text/event-stream", body: frames });
+      });
+      await page.locator("#voice-replies").click();
+      await page.locator("#voice-btn").click();
+      await page.waitForFunction(() => document.querySelector(".genie-bubble:last-child")?.textContent === "A vegetarian option is ready to review.");
+      if (spokenChatBody?.messages?.at(-1)?.content !== "Find a vegetarian dinner, no peanuts") throw new Error("Voice input did not send the recognized request through chat");
+      if (!(await page.evaluate(() => window.__genieSpoken.includes("A vegetarian option is ready to review.")))) throw new Error("Voice reply setting did not speak the streamed response");
+      await page.unroute("**/api/chat");
+      await page.locator("#voice-replies").click();
+    }
+
     await page.locator("#query").fill("paneer");
     await page.locator("#search-btn").click();
     await page.locator(".food-card").first().waitFor();
+    if (!(await page.locator(".food-card .meta").first().innerText()).includes("₹") || !(await page.locator(".food-card .food-tag").first().innerText()).trim()) throw new Error("Dish card is missing actual price/ETA or dietary metadata");
     await page.locator(".food-card [data-add]").first().click();
     await page.getByText("Added to your basket.").waitFor();
 
@@ -37,6 +83,7 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     await page.locator("#group-state").getByText("Owner").waitFor();
     await page.locator(".food-card [data-group-add]").first().click();
     await page.locator("#group-cart .group-item").first().waitFor();
+    if (!(await page.locator("#group-cart .group-item small").first().innerText()).includes("contributor")) throw new Error("Shared cart did not show real contributor quantity information");
     const authHeaders = await page.evaluate(() => ({ Authorization: `Bearer ${localStorage.getItem("genie-token")}`, "X-Genie-Conversation-Id": sessionStorage.getItem("genie-conversation-id") }));
     const ownerCart = await page.evaluate(headers => fetch("/api/cart", { headers }).then(response => response.json()), authHeaders);
     for (const item of ownerCart.items || []) {
@@ -56,17 +103,31 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
       await page.waitForFunction(() => !document.querySelector("#chat-send")?.disabled, { timeout: 60_000 });
       if ((await page.locator(".chat-tool-row").count()) === 0) throw new Error("Streaming chat did not show MCP tool activity");
       if ((await page.locator(".user-bubble").count()) < 2) throw new Error("Chat did not render the user's multi-turn message bubbles");
+      await page.locator("#chat-input").fill("peanut ke bina veg dinner chahiye");
+      await page.locator("#chat-send").click();
+      await page.waitForFunction(() => !document.querySelector("#chat-send")?.disabled, { timeout: 60_000 });
+      const safetyCheck = await page.evaluate(async () => {
+        const headers = { Authorization: `Bearer ${localStorage.getItem("genie-token")}`, "Content-Type": "application/json", "X-Genie-Conversation-Id": sessionStorage.getItem("genie-conversation-id") };
+        return fetch("/api/search", { method: "POST", headers, body: JSON.stringify({ limit: 100 }) }).then(response => response.json());
+      });
+      if ((safetyCheck.results || []).some(dish => (dish.allergens || []).some(allergen => /peanut/i.test(allergen)))) throw new Error("Hinglish conversation restriction did not filter peanut-containing dishes");
+      await page.locator("#chat-input").fill("What is the current time in India and the weather near my saved city?");
+      await page.locator("#chat-send").click();
+      await page.waitForFunction(() => !document.querySelector("#chat-send")?.disabled, { timeout: 60_000 });
+      const timeWeatherAnswer = (await page.locator(".genie-bubble").last().innerText()).trim();
+      if (!/weather|temperature|forecast|rain|unavailable|could not/i.test(timeWeatherAnswer)) throw new Error("India time/weather request did not answer with current weather or an honest unavailable response");
+      if (!/india|\bIST\b|\b\d{1,2}:\d{2}\b/i.test(timeWeatherAnswer)) throw new Error("India time context was not reflected in the weather answer");
     }
 
     if (process.env.E2E_ALLOW_ORDERS === "1") {
-      const dialogs = [];
-      page.on("dialog", async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });
       await page.locator("#preview-btn").click();
       await page.locator("#approve").click();
+      await page.locator("#approval-submit").click();
       await page.getByRole("button", { name: "Track order" }).waitFor({ timeout: 20_000 });
-      if (!dialogs.some(text => /approve this simulated order/i.test(text))) throw new Error("Normal order did not request explicit approval");
+      if (!(await page.locator("#approval-summary").innerText()).includes("items")) throw new Error("Order approval dialog did not show the reviewed total");
       await page.getByRole("button", { name: "Track order" }).click();
-      await page.getByRole("button", { name: "Cancel order" }).click();
+      await page.locator(".tracking-steps").waitFor();
+      await page.getByRole("button", { name: "Cancel simulated order" }).click();
       await page.getByText("CANCELLED").waitFor();
       const highValue = await page.evaluate(async () => {
         const token = localStorage.getItem("genie-token");
@@ -85,12 +146,14 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
       await page.locator("#refresh-cart").click();
       await page.locator("#preview-btn").click();
       await page.locator("#approve").click();
+      await page.locator("#approval-submit").click();
+      await page.getByRole("button", { name: "Approve high-value order separately" }).click();
       await page.getByRole("button", { name: "Track order" }).waitFor({ timeout: 20_000 });
-      if (dialogs.filter(text => /approve|confirm/i.test(text)).length < 3) throw new Error("High-value order did not request a separate second approval");
-      await page.getByRole("button", { name: "Cancel order" }).click();
+      if (!(await page.locator("#approval-message").innerText()).includes("₹2,000")) throw new Error("High-value approval did not state the separate ₹2,000 confirmation rule");
+      await page.getByRole("button", { name: "Cancel simulated order" }).click();
       await page.getByText("CANCELLED").waitFor();
     }
     if (failures.length) throw new Error(`Browser errors: ${failures.join("; ")}`);
-    console.log(JSON.stringify({ status: "passed", login: true, search: true, add_to_cart: true, group_order: true, streaming_chat: process.env.E2E_CHAT === "1", order_tracking_and_cancel: process.env.E2E_ALLOW_ORDERS === "1" }));
+    console.log(JSON.stringify({ status: "passed", login: true, search: true, add_to_cart: true, contributor_attribution: true, group_order: true, voice_controls: process.env.E2E_BONUS === "1", voice_input_and_reply: process.env.E2E_BONUS === "1", streaming_chat: process.env.E2E_CHAT === "1", order_tracking_and_cancel: process.env.E2E_ALLOW_ORDERS === "1" }));
   } finally { await browser.close(); }
 })().catch(error => { console.error(error.message); process.exitCode = 1; });

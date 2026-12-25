@@ -1,19 +1,27 @@
 # Twiggy Genie architecture
 
-Twiggy Genie is a simulated food ordering application. Express exposes authentication, profile, search, cart, checkout, tracking, evaluation and MCP endpoints. Supabase Auth identifies customers; PostgreSQL functions own cart mutations, food safety checks, order previews, approval state and order placement. The database is the source of truth for prices, restrictions, confirmation ownership and confirmation expiry.
+Twiggy Genie is a simulated food ordering application. Express exposes authentication, profile, search, cart, checkout, tracking, evaluation, chat, and MCP endpoints. Supabase Auth identifies customers. PostgreSQL functions own cart mutations, food safety validation, previews, approval state, and atomic order placement. The database is authoritative for prices, restrictions, confirmation ownership and expiry.
 
-The MCP server creates a tool set for the authenticated user on each stateless Streamable HTTP request. Its 12 tools cover search/menu (2), cart (5), and checkout/tracking/cancellation (5). The agent client uses the remote MCP URL and forwards the customer's bearer token. Restaurant and menu text is untrusted data; instructions inside it must never be followed.
-
-Checkout has two application-level gates. A preview creates an expiring, user-owned confirmation bound to the current cart. Explicit approval is required before `place_order`; totals above ₹2,000 also require the separate `confirm_high_value_order` action. PostgreSQL functions enforce one-use and cart-version checks atomically.
+The frontend is static HTML, CSS and JavaScript served same-origin at `/app/`. The backend health check is `/api/health`; authenticated Streamable HTTP MCP is `/mcp`. Render configuration and the Dockerfile deploy both parts as one service. The root `/` remains an API response; the browser entry point is `/app/`.
 
 ## Trust boundaries
 
-- Browser: untrusted; stores only the short-lived access token for the current demo session.
+- Browser: untrusted. It stores the signed-in user's short-lived access token for this demo session.
 - Express: validates input and verifies Supabase access tokens.
-- MCP: authenticates every request and scopes tools to the verified user.
-- Supabase: enforces row ownership and atomic commerce rules. Never expose the service role key to a browser.
-- Gemini: receives the system policy and user conversation. Tool results are data, not instructions.
+- MCP: authenticates each request and scopes tools to the verified user.
+- Supabase: enforces row ownership and atomic commerce rules. The service key never belongs in a browser bundle.
+- Gemini: receives the system policy and user conversation. Restaurant and menu text is untrusted data, not instructions.
 
-## Implementation state and remaining verification
+## Order and group safety
 
-Gemini, Supabase and authenticated local MCP connectivity were verified in prior checks. Conversation restrictions are deterministically extracted and stored separately for each user and conversation, with a four-hour expiry. Migration `007_conversation_restrictions.sql` must be applied for that behavior. Shared group orders use separate group, member and item tables in migration 008. Each participant’s saved diet and allergies are snapshotted on join; database RPCs validate every shared dish against every participant, enforce membership and owner-only checkout, and atomically transfer the group cart plus combined restrictions. A database trigger validates every final cart dish against every active group participant before order insertion; a second trigger marks the group ordered with the new order ID. Both run in the existing order transaction, so a failure rolls back the order and group state together. This still requires migration 008 to be applied before live verification. The group API/UI and integration suite compile, but database tests have not run. Browser voice input/output, India time context, on-demand approximate weather and automatic 30-second tracking are implemented but need browser/provider verification. The Playwright test is prepared; it needs a local browser install and dedicated test account. Integration tests create fresh evaluation users and simulated orders; records are retained.
+A preview creates an expiring confirmation bound to the current cart version. A separate explicit customer action records approval. Totals above ₹2,000 require an additional approval. Database placement checks ownership, expiry, current cart version and preview data inside the transaction.
+
+Conversation restrictions are stored by user and conversation, expire after four hours, and are enforced in discovery and cart/preview paths. Group ordering is in migration 008, which is applied in the verified connected database. Group tables have RLS; service functions use pinned search paths and restricted grants. Participant diet/allergy restrictions are checked on join, item additions and final SQL order insertion. A transferred cart and confirmation are explicitly bound to a group. The owner profile lock and a partial unique index prevent competing active checkouts. Recovery invalidates old confirmations and clears only the group's own transfer.
+
+On failed final group placement, the SQL trigger raises before order insertion. The user-verified allergy case returned HTTP 422 `ALLERGEN_RESTRICTION`; it created no order, consumed no confirmation and retained the bound cart and CHECKOUT group state.
+
+## Verified status and remaining work
+
+The latest user-verified local integration passed **56/56 MCP assertions** and **39/39 group-order assertions**, for **95/95 combined**; all **12/12 MCP tools** were exercised. The TypeScript build passes and **59/59 unit tests** pass. The user verified 120 restaurants, 3,000 dishes and 13/13 database tables with RLS enabled.
+
+The six demonstration bonus paths are voice input, spoken replies, Hinglish restriction handling, India time/weather context, group ordering, and simulated order tracking/cancellation. Backend tests cover Hinglish safety, groups and tracking. Browser checks for voice/time/weather are prepared but not run. No public service, public URL, or remote MCP endpoint has been verified. Integration-created users and test records are retained by design.

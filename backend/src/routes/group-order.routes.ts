@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { rateLimit } from "express-rate-limit";
 import { requireAuth } from "../middleware/auth.middleware.js";
-import { addGroupOrderItem, checkoutGroupOrder, createGroupOrder, getGroupOrder, GroupOrderError, joinGroupOrder, setGroupOrderItem } from "../services/group-order.service.js";
+import { addGroupOrderItem, checkoutGroupOrder, createGroupOrder, getGroupOrder, GroupOrderError, joinGroupOrder, recoverGroupOrderCheckout, setGroupOrderItem } from "../services/group-order.service.js";
 import { getConversationRestrictions } from "../services/conversation-restrictions.service.js";
 
 const router = Router();
@@ -47,6 +47,11 @@ router.patch("/:groupId/items/:dishId", async (req, res) => {
 router.post("/:groupId/checkout", async (req, res) => {
   try { const id = groupIdSchema.parse(req.params.groupId); z.object({}).strict().parse(req.body ?? {}); const conversationId = z.string().uuid().parse(req.header("x-genie-conversation-id")); const result = await checkoutGroupOrder(userId(req), id, conversationId); res.status(200).json(result); }
   catch (error) { if (error instanceof z.ZodError) res.status(400).json({ error: "Invalid group checkout input" }); else fail(error, res); }
+});
+
+router.post("/:groupId/recover", async (req, res) => {
+  try { const id = groupIdSchema.parse(req.params.groupId); z.object({}).strict().parse(req.body ?? {}); res.status(200).json(await recoverGroupOrderCheckout(userId(req), id)); }
+  catch (error) { if (error instanceof z.ZodError) res.status(400).json({ error: "Invalid group recovery input" }); else fail(error, res); }
 });
 
 export default router;

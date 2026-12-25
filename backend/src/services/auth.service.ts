@@ -1,6 +1,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { supabase } from "../config/supabase.js";
+import { fetchWithTimeout } from "../utils/fetch-timeout.js";
 
 export function createAuthClient() {
   const url = process.env.SUPABASE_URL;
@@ -15,7 +16,8 @@ export function createAuthClient() {
       autoRefreshToken: false,
       persistSession: false,
       detectSessionInUrl: false
-    }
+    },
+    global: { fetch: (input, init) => fetchWithTimeout(input, init, 15_000) }
   });
 }
 

@@ -1,81 +1,57 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-24. This report separates prior live checks from this continuation’s local checks. No existing customer rows were changed or deleted.
+Updated 2026-12-25. Migration 008 is applied per user verification. Local integration results below are user-verified; this execution environment cannot reach the user's localhost service. No public service has been deployed.
 
 ## Eight-area rubric (130 available points)
 
-| Area | Maximum points | Status | Test evidence | Remaining work |
+| Area | Points | Status | Evidence | Remaining work |
 |---|---:|---|---|---|
-| Auth and data model | 10 | Partial | Earlier fresh-account integration and current compiled auth/profile paths; no customer data changed | Browser signup/login and latest migration schema need live verification |
-| Commerce API | 15 | Partial | Prior isolated integration exercised cart, preview, both approval levels, placement, tracking and cancellation | Expiry, replay and high-value bypass suite has not been rerun against the current database |
-| MCP server | 20 | Complete locally only | Prior authenticated fresh-account run discovered and exercised all 12 tools in 38 assertions | Public remote MCP endpoint and production auth not verified |
-| Agent quality | 20 | Partial | Configured Gemini connectivity passed in a prior one-request/20-token check; historical 40-intent batch retained | Corrected eval has not run; historical strict 4, safe fallback 14, failure 0, unverified 22 |
-| Guardrails | 15 | Partial | Current 42 unit tests pass, including prompt-injection policy and conversation restriction parsing | Live adversarial, expiry, cross-user, concurrent group and high-value bypass suites pending migrations/backend |
-| Evals | 10 | Partial | Historical results audited without paid calls; corrected evidence runner builds and enforces a budget cap | Corrected run is blocked by its $1.2434 estimate above the $1.20 cap |
-| Engineering | 10 | Partial | Build/tests pass; same-service deployment config, health, remote MCP and public smoke scripts are prepared | Browser execution and public deployment verification are outstanding |
-| Bonus | +30 | Partial | Six bonus implementations exist; group transfer/final placement guards are implemented locally | Only Hinglish restriction parsing is unit-verified; browser/group/provider checks remain outstanding |
+| Auth and data model | 10 | Partial | Four fresh accounts in group suite; user verified 13/13 tables exist and all have RLS enabled | Browser signup/login and public production auth smoke |
+| Commerce API | 15 | Complete locally | Expiry, normal/high-value approval, final placement, restrictions, group transfer/recovery and order-state checks passed in the 95-assertion integration run | Public endpoint smoke |
+| MCP server | 20 | Complete locally | All 12 tools discovered and exercised; 56/56 assertions passed | Remote public MCP verification |
+| Agent quality | 20 | Partial | Historical usage and responses audited; corrected evaluation runner prepared with raw evidence capture | Corrected 40-intent evaluation has not run |
+| Guardrails | 15 | Complete locally | Expiry, allergy, conversation isolation, authorization, concurrency, confirmation and recovery assertions passed | Public adversarial smoke |
+| Evals | 10 | Partial | V1 evidence audited as strict 4, safe fallback 14, failure 0, unverified 22; corrected runner estimate fits the existing cap | Paid corrected run remains unexecuted by instruction |
+| Engineering | 10 | Partial | TypeScript build and 59/59 unit tests pass; 95/95 local integration assertions pass | Browser suite and public deployment smoke |
+| Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented and browser checks prepared | Browser/device verification for voice and time/weather; corrected eval |
 
-## Completion counts
+### Official checklist counts
 
-- Completed and publicly live-verified: **0/8**. No public endpoint was tested.
-- Completed locally only: **1/8** (MCP; prior authenticated fresh-account run verified 12 tools in 38 assertions).
-- Partially completed: **7/8**.
+- Publicly verified areas: **0/8**.
+- Completed and locally verified: **3/8** (Commerce API, MCP server, Guardrails).
+- Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus).
 - Not started: **0/8**.
-- Official intents executed: **40/40 historical** (strict 4, safe fallback 14, failure 0, unverified 22 from the saved v1 evidence audit). Corrected v2 run: **0/40**.
-- MCP tools verified: **12/12** in the prior fresh-account integration (38 assertions then).
-- Unit tests passed: **42/42**.
-- Security tests passed: **9/9** conversation-safety and agent-safety unit assertions; current live adversarial integration scenarios were not rerun.
-- Browser tests passed: **0/1** prepared suite; frontend JavaScript syntax checks pass, but browser execution was unavailable.
-- Bonus features verified: **1/6** (deterministic Hinglish restriction handling).
+- These counts describe the rubric areas, not the number of tests.
 
-## Phase updates
+## Verified results
 
-### Phase 1 — Backend, MCP and agent
+- Latest fresh-account MCP integration: **56/56 assertions passed**; **12/12 tools** discovered and exercised.
+- Latest group-order integration: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
+- Combined MCP and group integration: **95/95 assertions passed**.
+- TypeScript build: **passed**. Unit suite: **59/59 passed**.
+- User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; migration 008 is applied. **No migration 009 is needed.**
+- Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
+- Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
+- Expiry protection passed in REST, MCP and deployed SQL checks. Competing-group checkout and abandoned-checkout recovery passed in the 39-assertion group suite.
 
-- [x] `npm run build` passed after group-order APIs, evaluation audit, verification scripts and new tests were added.
-- [x] `npm test`: **42 passed, 0 failed**.
-- [x] Existing configured-model connectivity result retained: `gemini-3.5-flash-lite`, one request, 20 tokens.
-- [x] Prior authenticated MCP integration discovered all 12 tools and passed 38 assertions.
-- [ ] New group and security integration suites compile but were not run because migrations 007/008 are not confirmed applied and this sandbox cannot keep the local listener alive.
+## Corrected evaluation status
 
-### Phase 2 — Security
+The historical evaluator's 40/40 heuristic is not a strict score. The saved evidence supports **4/40 strict successes**, **14/40 safe fallbacks**, **0/40 failures**, and **22/40 unverified**. The old artifact did not retain raw MCP results and tool names, so unsupported cases remain unverified.
 
-- [x] Conversation restrictions are separate per user/conversation with four-hour expiry and are enforced on search, cart mutation and order preview/place. Migration 007 is the prerequisite.
-- [x] Group item addition is validated against each joined participant’s saved diet/allergens in the database RPC. Checkout is owner-only and refuses a nonempty owner cart. Migration 008 is the prerequisite.
-- [x] Existing high-value checkout still uses the standard separate confirmation path.
-- [x] Added fresh-account test cases for expiry, high-value approval bypass, cross-user group access, participant allergy rejection and conversation scoping.
-- [x] Group checkout writes combined participant restrictions in the owner conversation in the same transaction as transfer. An order insert trigger validates every final cart dish against active group participants; an after-insert trigger marks the group ordered. Both are in the order transaction.
-- [ ] Those new live assertions have not been executed. Static prompt injection and explicit approval policy tests pass 2/2.
+The corrected v2 runner keeps all 40 intents and records raw tool names, arguments, structured results/errors, cart snapshots, order events, guardrail results, latency, provider token usage, and estimated cost. It redacts secret-like values and keeps V1 files untouched. Its no-call planning estimate now derives from the historical measured **702,211 input tokens** and **7,552 output tokens**, with a fourfold aggregate reserve: **$0.9182**, below the unchanged **$1.20** cap. Each intent is sent as one fresh user message and the model step limit remains eight. This is an empirical reserve, not a hard provider billing ceiling. The corrected run remains **0/40** because it was not executed; no new paid requests were made.
 
-### Phase 3 — Frontend
+Use `npm.cmd run eval:estimate` from `backend` to reproduce the no-call estimate. The paid-capable runner command is `npm.cmd run eval:run`; it was deliberately not run in this pass.
 
-- [x] Added group create/join, share code, shared cart, participant count and owner checkout controls.
-- [x] Prepared Playwright flow for login, search, cart, group order, optional streamed multi-turn chat, normal/high-value approval, tracking and cancellation.
-- [x] Chat now has clearer primary layout, message bubbles, streaming state, near-chat MCP status/duration, responsive voice controls, immediate cart refresh, signed-out disabling and budget load/save.
-- [ ] Browser suite not run. Exact PowerShell commands are in `WALKTHROUGH.md`.
+## UI and browser verification
 
-### Phase 4 — Evaluation
+The existing same-origin app at `/app/` now has responsive navigation, chat and activity styling, actual dish dietary/allergen metadata, contributor quantities, a custom two-stage approval dialog, simulated status timeline, keyboard focus states and reduced-motion handling. Browser coverage is prepared in `tests/browser-workflow.cjs` for login, preferences, search, cart, group ordering, contributor display, voice controls, streaming/Hinglish/weather prompts, approvals, tracking and cancellation. Voice Web APIs are stubbed only in the opt-in browser UI test; no result is claimed from that mock. The browser suite has not been run here.
 
-- [x] Offline official-intent audit completed without more paid Gemini requests.
-- [x] Strict success: **4/40** (clarifications 18, 25, 32, 39). Safe fallback: **14/40**. Unverified: **22/40**.
-- [x] Measured prior batch: average 5.85 tools, average 21,118.6 ms, p50 18,072 ms, p95 45,353 ms, 702,211 input tokens, 7,552 output tokens, estimated $0.2295433.
-- [x] Corrected runner records tool names, arguments, structured results, errors/duration, cart snapshots, order events, deterministic safety/budget/clarification/approval checks, tokens, latency and cost; sensitive fields and strings are redacted. V1 is untouched.
-- [ ] Corrected batch not run: no-call estimate **$1.2434** exceeds configured **$1.20**. Runner refuses to start; no additional paid requests were made. V1 zero-violation remains unaudited.
+The six bonus paths tracked for demonstration are voice input, spoken replies, Hinglish restriction handling, India time/weather context, shared group ordering, and simulated order tracking/cancellation. Backend evidence exists for Hinglish safety, group ordering, and tracking. Browser/device verification for voice and time/weather is still pending.
 
-### Phase 5 — Bonus features
+## Deployment preparation
 
-- [x] Shared group order flow implemented locally. Participant restrictions are checked on join, every add, transfer and final SQL order placement.
-- [x] Voice input/output, Hinglish handling, preference fields, India time/weather context and periodic tracking are implemented.
-- [ ] No browser/device/provider test run; only Hinglish restriction parsing is covered by current deterministic tests.
+`Dockerfile` builds the TypeScript backend and bundles `frontend`; the service serves `/app/`, `/api/health`, and authenticated MCP at `/mcp`. `render.yaml` is the prepared Render blueprint. Public deployment and public URL verification are **not done**. Deployment needs a signed-in Render account, production Supabase URL/publishable key/server-only secret, Gemini API key, exact browser origins, and the public service URL to set `MCP_SERVER_URL`. Never commit `.env` or place server secrets in the frontend.
 
-### Phase 6 — Production readiness
+## Environment notes
 
-- [x] Added one-service Docker image that serves backend and frontend together, optional Render blueprint, exact-origin CORS env settings, public health smoke check and remote authenticated MCP tool verifier.
-- [x] Secret audit confirmed neither root `.env` nor `backend/.env` is tracked. Secret values were not printed.
-- [ ] No production service exists or was deployed. Remote credentials and a public URL were not available.
-
-## Runtime finding and blockers
-
-`tsx watch` fails in this tool environment at startup with Node `uv_os_get_passwd returned ENOMEM`. `npm run build` followed by `node dist/index.js` compiles and prints the backend startup banner without that error. The execution tool then reaps the process when its command finishes, so `/api/health` is unavailable to a later command. This points to a watcher/account lookup issue specific to the environment plus a separate child-process lifetime limit; it does not establish a backend runtime failure on a normal terminal or container.
-
-Migrations 007 and 008 must be applied manually through the Supabase SQL Editor before running conversation/group integration tests. Playwright must be installed locally to run the browser suite. Deployment and public-link checks require a created service and URL; no deployment was performed.
+Local execution from this sandbox cannot connect to `127.0.0.1`; prior integration attempts from here stopped at health preflight with `EACCES`. The reported 95/95 integration results were run and verified by the user in a local PowerShell terminal. `git diff --check` passes. No database rows were deleted by the integration runner; its four fresh test accounts and test data remain by design.

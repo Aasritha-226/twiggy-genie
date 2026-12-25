@@ -1,7 +1,6 @@
 import "dotenv/config";
 import { readFile, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
-import { GENIE_SYSTEM_PROMPT } from "../agent/system-prompt.js";
 
 type Intent = { id: number; profile: { diet: "veg" | "jain" | "eggetarian" | "nonveg"; allergens: string[]; city: string; budget?: number }; text: string; expect: Record<string, unknown> };
 type Check = { status: "pass" | "fail" | "unverified"; evidence: string };
@@ -12,21 +11,44 @@ const baseUrl = process.env.EVAL_BASE_URL || "http://127.0.0.1:5000";
 const source = await readFile(new URL("../../../data/intents.json", import.meta.url), "utf8");
 const intents = JSON.parse(source) as Intent[];
 const resultUrl = new URL("../../../EVALUATION_RESULTS.v2.json", import.meta.url);
+const baselineUrl = new URL("../../../EVALUATION_RESULTS.json", import.meta.url);
 const historyUrl = new URL("../../../EVALUATION_HISTORY.json", import.meta.url);
+type Baseline = { results?: Array<{ usage?: { inputTokens?: number; outputTokens?: number } }> };
+const baseline = JSON.parse(await readFile(baselineUrl, "utf8")) as Baseline;
+const baselineRows = baseline.results ?? [];
+if (baselineRows.length !== intents.length) throw new Error(`Historical usage baseline has ${baselineRows.length} rows; expected ${intents.length} intents`);
 const dollarsPerMillion = { input: 0.30, output: 2.50 };
 const maxBudgetUsd = Number(process.env.EVAL_MAX_USD ?? "1.20");
 const maxStepsPerIntent = 8;
 const maxOutputTokensPerStep = 800;
-const assumedToolInputTokensPerStep = 3000;
+const historicalReserveMultiplier = 4;
 
 function estimate() {
-  const promptTokens = Math.ceil(GENIE_SYSTEM_PROMPT.length / 4) + 1800;
-  const userTokens = Math.ceil(intents.reduce((sum, intent) => sum + intent.text.length, 0) / 4);
+  const historicalInputTokens = baselineRows.reduce((sum, row) => sum + (Number(row.usage?.inputTokens) || 0), 0);
+  const historicalOutputTokens = baselineRows.reduce((sum, row) => sum + (Number(row.usage?.outputTokens) || 0), 0);
   const requests = intents.length * maxStepsPerIntent;
-  const inputTokens = requests * (promptTokens + assumedToolInputTokensPerStep) + userTokens;
-  const outputTokens = requests * maxOutputTokensPerStep;
+  // Every intent is a fresh account and one user message. No prior-intent or
+  // multi-turn transcript is sent; the fourfold reserve covers tool-context
+  // and response variance while retaining the original 40 cases and step cap.
+  const inputTokens = historicalInputTokens * historicalReserveMultiplier;
+  const outputTokens = historicalOutputTokens * historicalReserveMultiplier;
   const cost = (inputTokens * dollarsPerMillion.input + outputTokens * dollarsPerMillion.output) / 1_000_000;
-  return { intents: intents.length, maxModelStepsPerIntent: maxStepsPerIntent, maxModelRequests: requests, estimatedInputTokens: inputTokens, maximumOutputTokens: outputTokens, maximumPaidTierUsd: Number(cost.toFixed(4)), configuredSafetyCapUsd: maxBudgetUsd, estimateFitsCap: cost <= maxBudgetUsd, note: "Planning estimate only. The runner refuses to start if this conservative estimate exceeds EVAL_MAX_USD and stops before the next intent if measured cumulative usage reaches the cap. A single in-flight intent can exceed the remaining budget because provider charges arrive after its response." };
+  return {
+    intents: intents.length,
+    maxModelStepsPerIntent: maxStepsPerIntent,
+    maxModelRequests: requests,
+    maxOutputTokensPerStep,
+    measuredHistoricalIntents: baselineRows.length,
+    measuredHistoricalInputTokens: historicalInputTokens,
+    measuredHistoricalOutputTokens: historicalOutputTokens,
+    historicalReserveMultiplier,
+    reservedInputTokens: inputTokens,
+    reservedOutputTokens: outputTokens,
+    projectedReservedCostUsd: Number(cost.toFixed(4)),
+    configuredSafetyCapUsd: maxBudgetUsd,
+    estimateFitsCap: cost <= maxBudgetUsd,
+    note: "No-call planning estimate from recorded token usage for the same 40 intents, with a fourfold aggregate reserve. Each corrected case sends one fresh user message and the server caps each turn at eight model steps. This is an empirical reserve, not a provider hard limit; measured cumulative usage is checked between intents and one in-flight intent may exceed the remaining amount. No historical 40/40 strict-success claim is used.",
+  };
 }
 
 function redact(value: unknown): unknown {
@@ -164,7 +186,7 @@ if (process.argv.includes("--estimate")) {
   const runId = randomUUID();
   const estimateInfo = estimate();
   if (!Number.isFinite(maxBudgetUsd) || maxBudgetUsd <= 0) throw new Error("EVAL_MAX_USD must be a positive numeric budget cap");
-  if (estimateInfo.maximumPaidTierUsd > maxBudgetUsd) throw new Error(`Run not started: conservative estimate $${estimateInfo.maximumPaidTierUsd} exceeds EVAL_MAX_USD=$${maxBudgetUsd}`);
+  if (estimateInfo.projectedReservedCostUsd > maxBudgetUsd) throw new Error(`Run not started: fourfold historical usage reserve $${estimateInfo.projectedReservedCostUsd} exceeds EVAL_MAX_USD=$${maxBudgetUsd}`);
   let oldRows: EvaluationRow[] = [];
   if (process.argv.includes("--resume") || process.argv.some(arg => arg.startsWith("--rerun-id="))) {
     try { oldRows = (JSON.parse(await readFile(resultUrl, "utf8")) as { results?: EvaluationRow[] }).results ?? []; } catch { oldRows = []; }
