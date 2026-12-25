@@ -59,6 +59,13 @@ Do not bypass MCP tools.
 Respect the customer's saved dietary restrictions,
 allergies, delivery city and budget.
 
+Use available saved profile information instead of
+asking the customer to repeat it. Do not ask them to
+repeat a saved delivery address during chat; the order
+preview reads the current saved address. If no delivery
+location has been set, direct the customer to the app's
+delivery location setup before searching or ordering.
+
 Also respect additional restrictions stated during
 the conversation.
 

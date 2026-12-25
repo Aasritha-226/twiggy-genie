@@ -10,6 +10,8 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Check `http://localhost:5000/api/health` if data does not load.
 
+New customers create an account, choose a supported city, then save an area, street address, optional landmark and food preferences. The **Use my current location** button asks for browser permission only after it is selected. If permission is denied, choose a city and type the address. Manual city selection uses approximate city-center coordinates for browsing and simulated distance estimates. A customer can also save only a city and browse; a complete delivery address is required before order preview. Returning users with a missing city are prompted to set it up; users who only need an address see the checkout setup prompt and can browse in their saved city.
+
 ## Try the customer flow
 
 1. Create a fresh account using the Sign in button’s account creation option. Sign in if email confirmation is enabled for the Supabase project.
@@ -31,9 +33,10 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 
 ## Understand the checks
 
-- `npm test` compiles TypeScript and runs **71 deterministic unit tests**.
+- `npm test` compiles TypeScript and runs **73 deterministic unit tests**.
+- `node .\tests\onboarding-workflow.cjs` runs nine mocked Playwright onboarding scenarios against the local app. It covers signup setup, profile persistence, geolocation denial and manual fallback, location changes, returning customers, city-only browsing, the address gate and auth rate-limit feedback. All API responses are intercepted; it does not use Gemini or Supabase.
 - `npm run build` checks the backend TypeScript build.
-- `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified result on 42fab05 after migration 009: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. Along with 71/71 unit tests, 166 assertions passed. It creates fresh evaluation users and retains test records.
+- `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified baseline on 42fab05 after migration 009: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. That integration baseline predates the onboarding/auth-context changes and has not been rerun. It creates fresh evaluation users and retains test records.
 - `npx tsx src/tests/gemini.integration.ts` makes a paid-capable model request. Run it only when API use is authorized.
 - Final audited evaluation classification is 15 strict, 18 safe fallback, 0 failure and 7 unverified. Cumulative estimated model usage across the original and two targeted runs is $0.2125374. See `EVALUATION_RESULTS.md` for run-by-run accounting.
 

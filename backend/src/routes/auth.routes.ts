@@ -4,6 +4,7 @@ import { z } from "zod";
 import { rateLimit } from "express-rate-limit";
 import { supabase } from "../config/supabase.js";
 import { createAuthClient } from "../services/auth.service.js";
+import { AUTH_RATE_LIMITED_RESPONSE, isAuthProviderRateLimit } from "../utils/auth-rate-limit.js";
 
 const router = Router();
 
@@ -12,9 +13,7 @@ const authLimiter = rateLimit({
   limit: 30,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    error: "Too many requests. Please try again later."
-  }
+  message: AUTH_RATE_LIMITED_RESPONSE
 });
 
 const signupSchema = z.object({
@@ -54,6 +53,10 @@ router.post("/signup", authLimiter, async (req, res) => {
     });
 
     if (error || !data.user) {
+      if (error && isAuthProviderRateLimit(error)) {
+        res.status(429).json(AUTH_RATE_LIMITED_RESPONSE);
+        return;
+      }
       res.status(400).json({
         error: "Unable to register user"
       });
@@ -106,6 +109,10 @@ router.post("/login", authLimiter, async (req, res) => {
       await authClient.auth.signInWithPassword(parsed.data);
 
     if (error || !data.session || !data.user) {
+      if (error && isAuthProviderRateLimit(error)) {
+        res.status(429).json(AUTH_RATE_LIMITED_RESPONSE);
+        return;
+      }
       res.status(401).json({
         error: "Invalid credentials or unconfirmed email"
       });

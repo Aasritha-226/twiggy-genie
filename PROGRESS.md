@@ -1,19 +1,19 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-25. All 9 migrations, including 009, are applied per user verification. Latest build, unit and integration results are user-verified. No public service has been deployed.
+Updated 2026-12-26. All 9 migrations, including 009, are applied per user verification. The onboarding browser regressions and current unit/build run passed locally; previous integration counts remain user-verified on revision 42fab05. No public service has been deployed.
 
 ## Eight-area rubric (130 available points)
 
 | Area | Points | Status | Evidence | Remaining work |
 |---|---:|---|---|---|
-| Auth and data model | 10 | Partial | Four fresh accounts in group suite; user verified 13/13 tables exist and all have RLS enabled | Browser signup/login and public production auth smoke |
+| Auth and data model | 10 | Partial | Mocked browser regressions cover signup/login onboarding and profile persistence; user verified 13/13 tables exist and all have RLS enabled | Real-account browser smoke and public production auth smoke |
 | Commerce API | 15 | Complete locally | Latest 95/95 user-verified integration assertions passed after migration 009, including prior approval, expiry and group safeguards | Public endpoint smoke |
 | MCP server | 20 | Complete locally | All 12 tools discovered and exercised; 56/56 user-verified MCP assertions passed after migration 009 | Remote public MCP verification |
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
-| Engineering | 10 | Partial | Build, 71/71 unit tests and 95/95 integration assertions passed | Browser suite and public deployment smoke |
-| Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented and browser checks prepared | Browser/device verification for voice and time/weather; corrected eval |
+| Engineering | 10 | Partial | Current build and 73/73 unit tests passed; 9 mocked onboarding browser scenarios passed; 95/95 integration assertions were user-verified on revision 42fab05 | Real-account browser suite and public deployment smoke |
+| Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
 
 ### Official checklist counts
 
@@ -27,8 +27,8 @@ Updated 2026-12-25. All 9 migrations, including 009, are applied per user verifi
 
 - Latest fresh-account MCP integration after migration 009 and revision 42fab05: **56/56 assertions passed**; **12/12 tools** discovered and exercised.
 - Latest group-order integration after migration 009 and revision 42fab05: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
-- Combined MCP and group integration: **95/95 assertions passed**; with **71/71 unit tests**, **166** unit and integration assertions passed.
-- TypeScript build: **passed**. Unit suite: **71/71 passed** (including deterministic price extraction/enforcement, empty-response, catalog-injection and approval-prompt coverage).
+- Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. These integrations have not been rerun after the onboarding/auth-context changes.
+- Current onboarding work: TypeScript build passed with **73/73 unit tests**. `tests/onboarding-workflow.cjs` passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. These mock API responses and do not verify a real account or Supabase.
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; **9/9 migrations applied**, with migration 009 verified as two price columns and two constraints.
 - Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
 - Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
@@ -36,11 +36,18 @@ Updated 2026-12-25. All 9 migrations, including 009, are applied per user verifi
 
 ## Focused reliability pass
 
+## Customer onboarding and location setup
+
+- New signups move through location setup and saved food preferences. Existing profiles without city coordinates receive the same location prompt; users with a saved city but no address can browse and receive a clear checkout-address prompt.
+- The modal offers browser geolocation only after the customer activates the control. A denied permission leaves the manual city/address path available. Manually selected city coordinates are labeled approximate; browser-provided coordinates are saved as returned. No mapping API or dependency was added.
+- City, coordinates, combined delivery address, diet, allergens, and budget use the existing authenticated profile endpoint and fields. Search/chat are stopped before MCP calls when no supported city is saved. Order preview is stopped until the customer has a full address, with existing server/SQL validation still in place.
+- The auth dialog close control is now a real close button. Rate limiting remains 30 sign-in/signup requests per IP per 15 minutes; app and provider 429s now return a stable code and the UI displays the `Retry-After` wait when supplied. This limit is still shared by users behind the same IP and is an in-memory per-process limiter.
+
 - Per-dish ceilings and complete-order totals now have separate conversation-scoped fields. Search and menu outputs clamp to the active per-dish ceiling even when a later model tool call omits or raises `max_price`; cart changes reject dishes above it. Complete-order totals are checked before preview, separate high-value confirmation, and placement.
 - Explicit new user limits replace the matching active limit; explicit clear requests remove that limit. Restriction rows remain scoped by `(user_id, conversation_id)` and expire under the existing four-hour policy. Diet/allergen merge protections remain in place.
 - Migration `009_conversation_price_limits.sql` was applied and verified before the latest user-run tests.
 - Empty streamed turns now produce a safe, useful response. Search exhaustion names the active constraints; a successful placement with no assistant text reports the actual tool-returned order ID when available.
-- Deterministic unit suite: **71/71 passed**. Added tests cover explicit limit parsing/change, separate per-dish vs total budgets, search clamping, user/conversation scoping, empty responses, permission-to-add vs approval, real malicious catalog description exclusion, and a catalog item capable of triggering high-value approval.
+- Current deterministic unit suite: **73/73 passed**. Tests cover explicit limit parsing/change, separate per-dish vs total budgets, search clamping, user/conversation scoping, empty responses, permission-to-add vs approval, malicious catalog description exclusion, high-value approval, profile-backed chat instructions, and rate-limit response handling.
 - Fresh-MCP integration uses actual available catalog data and verifies no placement before explicit approval, normal approval, separate approval above ₹2,000, and matching order ID/tracking. The latest 56/56 MCP and 39/39 group assertions were rerun after migration 009.
 - Multi-turn handling for intents 1, 2, 8, 15, 22, 29 and 36 remains unverified. No cart-add response counts as approval. The prepared live protocol and cost estimate are in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md).
 - Intent 20 and 34 targeted reruns passed as safe fallbacks. The latest merged artifact's row-cost sum is **$0.1889326**; cumulative estimated model usage, including the original run and both targeted reruns, is **$0.2125374**. See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) for run IDs and accounting.

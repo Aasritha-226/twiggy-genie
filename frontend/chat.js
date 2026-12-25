@@ -46,6 +46,7 @@ function completeToolActivity(execution) {
 
 async function sendChat() {
   if (!state.token) { $("auth-dialog").showModal(); return; }
+  if (typeof ensureDeliveryLocation === "function" && !ensureDeliveryLocation()) return;
   const text = $("chat-input").value.trim();
   if (!text) return;
   $("chat-input").value = "";

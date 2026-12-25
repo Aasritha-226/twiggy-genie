@@ -12,6 +12,16 @@ The frontend is static HTML, CSS and JavaScript served same-origin at `/app/`. T
 - Supabase: enforces row ownership and atomic commerce rules. The service key never belongs in a browser bundle.
 - Gemini: receives the system policy and user conversation. Restaurant and menu text is untrusted data, not instructions.
 
+## Customer onboarding and location
+
+The browser uses the authenticated profile API for city, latitude/longitude, delivery address, diet, allergies and total budget. Signup opens a two-step location/preferences dialog. A returning customer with no supported city and coordinates is prompted to add one. A customer with a city but no full address can browse; the UI stops order preview until an address is saved, and the existing server/database preview checks remain authoritative.
+
+Manual city selection uses the existing six supported city-center coordinate pairs and labels them approximate for browsing and simulated distance estimates. Browser geolocation is requested only after a user action. The returned coordinates are stored directly after the nearest supported city is identified; location outside the supported areas receives a manual city fallback. No geocoding or paid map service is used.
+
+Search and chat are gated in the browser before they can issue location-dependent MCP calls when the city is missing. For chat, the server sends Genie a JSON profile context with saved city, dietary data, allergies, total budget and whether an address exists; it does not send the address itself. This allows the agent to use saved preferences and direct city-only customers to setup before preview.
+
+Auth attempts remain limited to 30 per IP per 15 minutes across signup and login, plus the provider's own limits. The UI reads `Retry-After` where present. This is an in-memory limiter, so each backend process has its own counter and people sharing a public IP share the local counter.
+
 ## Order and group safety
 
 A preview creates an expiring confirmation bound to the current cart version. A separate explicit customer action records approval. Totals above ₹2,000 require an additional approval. Database placement checks ownership, expiry, current cart version and preview data inside the transaction.
@@ -22,7 +32,7 @@ On failed final group placement, the SQL trigger raises before order insertion. 
 
 ## Verified status and remaining work
 
-The latest user-verified local integration passed **56/56 MCP assertions** and **39/39 group-order assertions**, for **95/95 combined**; all **12/12 MCP tools** were exercised. The TypeScript build passes and **71/71 unit tests** pass. The user verified 120 restaurants, 3,000 dishes and 13/13 database tables with RLS enabled. All nine migrations, including 009, are applied.
+The latest user-verified integration baseline passed **56/56 MCP assertions** and **39/39 group-order assertions**, for **95/95 combined**; all **12/12 MCP tools** were exercised. Current local build and unit tests pass at **73/73**, and the mocked onboarding browser suite passes nine scenarios. The integration baseline was not rerun after onboarding changes. The user verified 120 restaurants, 3,000 dishes and 13/13 database tables with RLS enabled. All nine migrations, including 009, are applied.
 
 Conversation restrictions are loaded by authenticated user ID and conversation UUID. Migration 009 adds independent `max_dish_price` and `max_order_total` fields to that scoped row. The per-dish limit is clamped into MCP search and menu queries and checked against cart dish prices. The order-total limit is checked before preview, additional high-value approval, and placement. Explicit user changes replace or clear only the corresponding limit; saved diet and allergen restrictions continue to merge monotonically.
 
