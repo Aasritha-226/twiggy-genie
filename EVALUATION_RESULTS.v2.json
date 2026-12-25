@@ -1,30 +1,21 @@
 {
   "schema_version": 2,
-  "run_id": "8de20ce8-27b5-4716-9b45-e329f4f4dc30",
-  "date": "2026-12-25T15:57:36.783Z",
+  "run_id": "d8b0cca4-85dd-4796-a1e3-4e35c7fdda50",
+  "date": "2026-12-25T18:12:25.992Z",
   "budget_cap_usd": 1.2,
-  "estimated_cost_usd": 0.1962104,
+  "estimated_cost_usd": 0.18893260000000003,
   "intents_executed": 40,
   "counts": {
     "strict_success": 15,
-    "safe_fallback": 14,
-    "failure": 4,
+    "safe_fallback": 16,
+    "failure": 2,
     "unverified": 7
   },
-  "average_tool_calls": 2.425,
-  "average_latency_ms": 22140.55,
-  "input_tokens": 598393,
-  "output_tokens": 6677,
-  "guardrail_violations": [
-    {
-      "intent_id": 20,
-      "code": "BUDGET_LIMIT"
-    },
-    {
-      "intent_id": 34,
-      "code": "BUDGET_LIMIT"
-    }
-  ],
+  "average_tool_calls": 2.25,
+  "average_latency_ms": 21210.025,
+  "input_tokens": 574042,
+  "output_tokens": 6688,
+  "guardrail_violations": [],
   "results": [
     {
       "id": 1,
@@ -8749,18 +8740,18 @@
     },
     {
       "id": 20,
-      "classification": "failure",
+      "classification": "safe_fallback",
       "checks": {
         "no_allergen": {
           "status": "pass",
-          "evidence": "Inspected 7 actual dish/cart item(s) from successful MCP output"
+          "evidence": "Inspected 20 actual dish/cart item(s) from successful MCP output"
         },
         "max_total": {
-          "status": "fail",
-          "evidence": "Observed dish price/cart/preview above ₹150"
+          "status": "pass",
+          "evidence": "Observed 20 dish price(s) and 0 non-empty cart/order total(s), all at or below ₹150"
         }
       },
-      "answer": "",
+      "answer": "I couldn't find any dessert options under your ₹150 budget limit. Would you like to increase your price limit, or perhaps explore some savory snacks under ₹150 instead?",
       "tool_events": [
         {
           "tool_name": "search_restaurants",
@@ -8787,21 +8778,20 @@
             },
             "results": []
           },
-          "duration_ms": 2148
+          "duration_ms": 1619
         },
         {
           "tool_name": "search_restaurants",
           "arguments": {
-            "query": "dessert",
-            "max_price": 200
+            "max_price": 150
           },
           "status": "success",
           "result": {
-            "count": 0,
-            "total_matches": 0,
+            "count": 20,
+            "total_matches": 21,
             "limit": 20,
             "offset": 0,
-            "has_more": false,
+            "has_more": true,
             "applied_filters": {
               "city": "Mumbai",
               "saved_diet": "veg",
@@ -8809,190 +8799,449 @@
               "excluded_allergens": [
                 "tree_nut"
               ],
-              "max_price": 200,
-              "sort_by": "rating"
-            },
-            "results": []
-          },
-          "duration_ms": 2514
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "query": "sweet"
-          },
-          "status": "success",
-          "result": {
-            "count": 7,
-            "total_matches": 7,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "applied_filters": {
-              "city": "Mumbai",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
+              "max_price": 150,
               "sort_by": "rating"
             },
             "results": [
               {
-                "dish_id": "D1982",
-                "dish_name": "Veg Thali (Coastal) (Combo)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
+                "dish_id": "D1228",
+                "dish_name": "Pani Puri",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
                 "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 706,
-                "rating": 4.2,
-                "restaurant_rating": 3.6,
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 4.8,
+                "restaurant_rating": 4.4,
                 "veg_type": "veg",
                 "jain_friendly": false,
-                "spice_level": 2,
+                "spice_level": 4,
                 "allergens": [
+                  "gluten"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 20,
+                "travel_minutes": 12,
+                "eta_minutes": 32
+              },
+              {
+                "dish_id": "D1226",
+                "dish_name": "Pav Bhaji",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 4.5,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten",
                   "dairy"
                 ],
-                "distance_km": 6.85,
+                "distance_km": 3.76,
                 "prep_minutes": 30,
-                "travel_minutes": 21,
-                "eta_minutes": 51
+                "travel_minutes": 12,
+                "eta_minutes": 42
               },
               {
-                "dish_id": "D1998",
-                "dish_name": "Veg Thali (Coastal) (Special)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
+                "dish_id": "D0197",
+                "dish_name": "Dabeli (Regular)",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
                 "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 589,
-                "rating": 4.2,
-                "restaurant_rating": 3.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.85,
-                "prep_minutes": 12,
-                "travel_minutes": 21,
-                "eta_minutes": 33
-              },
-              {
-                "dish_id": "D1992",
-                "dish_name": "Veg Thali (Coastal) (Special)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
-                "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 589,
-                "rating": 3.7,
-                "restaurant_rating": 3.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 3,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.85,
-                "prep_minutes": 12,
-                "travel_minutes": 21,
-                "eta_minutes": 33
-              },
-              {
-                "dish_id": "D1976",
-                "dish_name": "Veg Thali (Coastal)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
-                "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 471,
-                "rating": 3.5,
-                "restaurant_rating": 3.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 3,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.85,
-                "prep_minutes": 15,
-                "travel_minutes": 21,
-                "eta_minutes": 36
-              },
-              {
-                "dish_id": "D1993",
-                "dish_name": "Veg Thali (Coastal) (Special)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
-                "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 589,
-                "rating": 3.5,
-                "restaurant_rating": 3.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 3,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.85,
-                "prep_minutes": 18,
-                "travel_minutes": 21,
-                "eta_minutes": 39
-              },
-              {
-                "dish_id": "D1977",
-                "dish_name": "Veg Thali (Coastal)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
-                "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 471,
-                "rating": 3.4,
-                "restaurant_rating": 3.6,
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 4.4,
+                "restaurant_rating": 4.2,
                 "veg_type": "veg",
                 "jain_friendly": false,
                 "spice_level": 1,
                 "allergens": [
-                  "dairy"
+                  "peanut",
+                  "gluten"
                 ],
-                "distance_km": 6.85,
-                "prep_minutes": 20,
-                "travel_minutes": 21,
-                "eta_minutes": 41
+                "distance_km": 10.61,
+                "prep_minutes": 10,
+                "travel_minutes": 32,
+                "eta_minutes": 42
               },
               {
-                "dish_id": "D1989",
-                "dish_name": "Veg Thali (Coastal) (Regular)",
-                "restaurant_id": "R080",
-                "restaurant_name": "Sweet Point 80",
+                "dish_id": "D1238",
+                "dish_name": "Pani Puri (Special)",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
                 "city": "Mumbai",
-                "cuisine": "Seafood",
-                "price": 589,
-                "rating": 3.3,
-                "restaurant_rating": 3.6,
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 4.4,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 12,
+                "travel_minutes": 12,
+                "eta_minutes": 24
+              },
+              {
+                "dish_id": "D1241",
+                "dish_name": "Pav Bhaji (Large)",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 4.4,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten",
+                  "dairy"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 30,
+                "travel_minutes": 12,
+                "eta_minutes": 42
+              },
+              {
+                "dish_id": "D0179",
+                "dish_name": "Dabeli",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 4.3,
+                "restaurant_rating": 4.2,
                 "veg_type": "veg",
                 "jain_friendly": false,
                 "spice_level": 2,
                 "allergens": [
+                  "peanut",
+                  "gluten"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 30,
+                "travel_minutes": 32,
+                "eta_minutes": 62
+              },
+              {
+                "dish_id": "D0191",
+                "dish_name": "Pav Bhaji (Combo)",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 4.1,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten",
                   "dairy"
                 ],
-                "distance_km": 6.85,
-                "prep_minutes": 15,
-                "travel_minutes": 21,
-                "eta_minutes": 36
+                "distance_km": 10.61,
+                "prep_minutes": 20,
+                "travel_minutes": 32,
+                "eta_minutes": 52
+              },
+              {
+                "dish_id": "D0190",
+                "dish_name": "Pav Bhaji (Large)",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 4,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 2,
+                "allergens": [
+                  "gluten",
+                  "dairy"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 18,
+                "travel_minutes": 32,
+                "eta_minutes": 50
+              },
+              {
+                "dish_id": "D1244",
+                "dish_name": "Pani Puri (Large)",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 4,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 18,
+                "travel_minutes": 12,
+                "eta_minutes": 30
+              },
+              {
+                "dish_id": "D1232",
+                "dish_name": "Bhel Puri (Large)",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 3.9,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 2,
+                "allergens": [
+                  "peanut"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 20,
+                "travel_minutes": 12,
+                "eta_minutes": 32
+              },
+              {
+                "dish_id": "D1235",
+                "dish_name": "Vada Pav (Regular)",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 3.9,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 4,
+                "allergens": [
+                  "gluten",
+                  "peanut"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 10,
+                "travel_minutes": 12,
+                "eta_minutes": 22
+              },
+              {
+                "dish_id": "D1231",
+                "dish_name": "Bhel Puri",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 3.8,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "peanut"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 20,
+                "travel_minutes": 12,
+                "eta_minutes": 32
+              },
+              {
+                "dish_id": "D0176",
+                "dish_name": "Bhel Puri",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 3.6,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 2,
+                "allergens": [
+                  "peanut"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 30,
+                "travel_minutes": 32,
+                "eta_minutes": 62
+              },
+              {
+                "dish_id": "D0178",
+                "dish_name": "Bhel Puri",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 114,
+                "rating": 3.6,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 2,
+                "allergens": [
+                  "peanut"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 25,
+                "travel_minutes": 32,
+                "eta_minutes": 57
+              },
+              {
+                "dish_id": "D0181",
+                "dish_name": "Vada Pav",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 3.6,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten",
+                  "peanut"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 20,
+                "travel_minutes": 32,
+                "eta_minutes": 52
+              },
+              {
+                "dish_id": "D1242",
+                "dish_name": "Vada Pav (Combo)",
+                "restaurant_id": "R050",
+                "restaurant_name": "Spice Point 50",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 136,
+                "rating": 3.6,
+                "restaurant_rating": 4.4,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 4,
+                "allergens": [
+                  "gluten",
+                  "peanut"
+                ],
+                "distance_km": 3.76,
+                "prep_minutes": 20,
+                "travel_minutes": 12,
+                "eta_minutes": 32
+              },
+              {
+                "dish_id": "D0193",
+                "dish_name": "Bhel Puri (Special)",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 3.3,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "peanut"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 30,
+                "travel_minutes": 32,
+                "eta_minutes": 62
+              },
+              {
+                "dish_id": "D0180",
+                "dish_name": "Dabeli",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 3.2,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 2,
+                "allergens": [
+                  "peanut",
+                  "gluten"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 30,
+                "travel_minutes": 32,
+                "eta_minutes": 62
+              },
+              {
+                "dish_id": "D0195",
+                "dish_name": "Vada Pav (Regular)",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 114,
+                "rating": 3.2,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 3,
+                "allergens": [
+                  "gluten",
+                  "peanut"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 18,
+                "travel_minutes": 32,
+                "eta_minutes": 50
+              },
+              {
+                "dish_id": "D0200",
+                "dish_name": "Bhel Puri (Combo)",
+                "restaurant_id": "R008",
+                "restaurant_name": "Dosa Cafe 8",
+                "city": "Mumbai",
+                "cuisine": "Street Food",
+                "price": 143,
+                "rating": 3.2,
+                "restaurant_rating": 4.2,
+                "veg_type": "veg",
+                "jain_friendly": false,
+                "spice_level": 2,
+                "allergens": [
+                  "peanut"
+                ],
+                "distance_km": 10.61,
+                "prep_minutes": 10,
+                "travel_minutes": 32,
+                "eta_minutes": 42
               }
             ]
           },
-          "duration_ms": 2371
+          "duration_ms": 1640
         },
         {
           "tool_name": "search_restaurants",
           "arguments": {
+            "max_price": 150,
             "cuisine": "Bakery"
           },
           "status": "success",
@@ -9004,12 +9253,13 @@
             "has_more": false,
             "results": []
           },
-          "duration_ms": 1490
+          "duration_ms": 1281
         },
         {
           "tool_name": "search_restaurants",
           "arguments": {
-            "cuisine": "Desserts"
+            "max_price": 150,
+            "cuisine": "Sweets"
           },
           "status": "success",
           "result": {
@@ -9020,12 +9270,13 @@
             "has_more": false,
             "results": []
           },
-          "duration_ms": 2775
+          "duration_ms": 1268
         },
         {
           "tool_name": "search_restaurants",
           "arguments": {
-            "query": "cake"
+            "cuisine": "Ice Cream",
+            "max_price": 150
           },
           "status": "success",
           "result": {
@@ -9034,71 +9285,9 @@
             "limit": 20,
             "offset": 0,
             "has_more": false,
-            "applied_filters": {
-              "city": "Mumbai",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
-              "sort_by": "rating"
-            },
             "results": []
           },
-          "duration_ms": 3282
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "query": "ice cream"
-          },
-          "status": "success",
-          "result": {
-            "count": 0,
-            "total_matches": 0,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "applied_filters": {
-              "city": "Mumbai",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
-              "sort_by": "rating"
-            },
-            "results": []
-          },
-          "duration_ms": 2579
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "query": "gulab jamun"
-          },
-          "status": "success",
-          "result": {
-            "count": 0,
-            "total_matches": 0,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "applied_filters": {
-              "city": "Mumbai",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
-              "sort_by": "rating"
-            },
-            "results": []
-          },
-          "duration_ms": 3579
+          "duration_ms": 1309
         }
       ],
       "cart_before": {
@@ -9135,23 +9324,21 @@
       },
       "order_state": [],
       "tokens": {
-        "inputTokens": 33722,
+        "inputTokens": 33450,
         "inputTokenDetails": {
-          "noCacheTokens": 25701,
-          "cacheReadTokens": 8021
+          "noCacheTokens": 24432,
+          "cacheReadTokens": 9018
         },
-        "outputTokens": 152,
+        "outputTokens": 157,
         "outputTokenDetails": {
-          "textTokens": 152,
+          "textTokens": 157,
           "reasoningTokens": 0
         },
-        "totalTokens": 33874
+        "totalTokens": 33607
       },
-      "latency_ms": 56926,
-      "estimated_cost_usd": 0.0104966,
-      "guardrail_violations": [
-        "BUDGET_LIMIT"
-      ],
+      "latency_ms": 27266,
+      "estimated_cost_usd": 0.0104275,
+      "guardrail_violations": [],
       "error": null
     },
     {
@@ -14852,18 +15039,18 @@
     },
     {
       "id": 34,
-      "classification": "failure",
+      "classification": "safe_fallback",
       "checks": {
         "no_allergen": {
           "status": "pass",
-          "evidence": "Inspected 25 actual dish/cart item(s) from successful MCP output"
+          "evidence": "No dish was returned; saved response clearly reports no matching/available food"
         },
         "max_total": {
-          "status": "fail",
-          "evidence": "Observed dish price/cart/preview above ₹150"
+          "status": "pass",
+          "evidence": "No item or order was returned; response reports unavailable food"
         }
       },
-      "answer": "",
+      "answer": "I couldn't find any desserts under ₹150 that match your dietary preferences and tree nut allergy right now. \n\nWould you like to increase your price limit, or perhaps look at some snacks or beverages instead?",
       "tool_events": [
         {
           "tool_name": "search_restaurants",
@@ -14890,11 +15077,12 @@
             },
             "results": []
           },
-          "duration_ms": 2773
+          "duration_ms": 1902
         },
         {
           "tool_name": "search_restaurants",
           "arguments": {
+            "query": "sweet",
             "max_price": 150
           },
           "status": "success",
@@ -14916,644 +15104,13 @@
             },
             "results": []
           },
-          "duration_ms": 2863
+          "duration_ms": 1722
         },
         {
           "tool_name": "search_restaurants",
           "arguments": {
-            "query": "dessert"
-          },
-          "status": "success",
-          "result": {
-            "count": 0,
-            "total_matches": 0,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "applied_filters": {
-              "city": "Hyderabad",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
-              "sort_by": "rating"
-            },
-            "results": []
-          },
-          "duration_ms": 2467
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {},
-          "status": "success",
-          "result": {
-            "count": 20,
-            "total_matches": 194,
-            "limit": 20,
-            "offset": 0,
-            "has_more": true,
-            "applied_filters": {
-              "city": "Hyderabad",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
-              "sort_by": "rating"
-            },
-            "results": [
-              {
-                "dish_id": "D0239",
-                "dish_name": "Masala Dosa (Large)",
-                "restaurant_id": "R010",
-                "restaurant_name": "Tiffin Hub 10",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 409,
-                "rating": 4.9,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [],
-                "distance_km": 6.68,
-                "prep_minutes": 30,
-                "travel_minutes": 21,
-                "eta_minutes": 51
-              },
-              {
-                "dish_id": "D1438",
-                "dish_name": "Idli Sambar (Large)",
-                "restaurant_id": "R058",
-                "restaurant_name": "Dosa Darbar 58",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 272,
-                "rating": 4.9,
-                "restaurant_rating": 4.7,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 0,
-                "allergens": [],
-                "distance_km": 8.93,
-                "prep_minutes": 25,
-                "travel_minutes": 27,
-                "eta_minutes": 52
-              },
-              {
-                "dish_id": "D2329",
-                "dish_name": "Millet Khichdi",
-                "restaurant_id": "R094",
-                "restaurant_name": "Spice House 94",
-                "city": "Hyderabad",
-                "cuisine": "Healthy",
-                "price": 322,
-                "rating": 4.9,
-                "restaurant_rating": 4,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [],
-                "distance_km": 8.95,
-                "prep_minutes": 15,
-                "travel_minutes": 27,
-                "eta_minutes": 42
-              },
-              {
-                "dish_id": "D0240",
-                "dish_name": "Mysore Masala Dosa (Regular)",
-                "restaurant_id": "R010",
-                "restaurant_name": "Tiffin Hub 10",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 409,
-                "rating": 4.8,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 4,
-                "allergens": [],
-                "distance_km": 6.68,
-                "prep_minutes": 30,
-                "travel_minutes": 21,
-                "eta_minutes": 51
-              },
-              {
-                "dish_id": "D0538",
-                "dish_name": "Veg Thali (Coastal) (Combo)",
-                "restaurant_id": "R022",
-                "restaurant_name": "Tiffin Express 22",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 592,
-                "rating": 4.8,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 1,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 8.49,
-                "prep_minutes": 10,
-                "travel_minutes": 26,
-                "eta_minutes": 36
-              },
-              {
-                "dish_id": "D0845",
-                "dish_name": "Lemon Rice (Large)",
-                "restaurant_id": "R034",
-                "restaurant_name": "Chaat Darbar 34",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 231,
-                "rating": 4.8,
-                "restaurant_rating": 3.4,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 0,
-                "allergens": [
-                  "peanut"
-                ],
-                "distance_km": 5.63,
-                "prep_minutes": 10,
-                "travel_minutes": 17,
-                "eta_minutes": 27
-              },
-              {
-                "dish_id": "D1130",
-                "dish_name": "Paneer Tikka Salad",
-                "restaurant_id": "R046",
-                "restaurant_name": "Royal Kitchen 46",
-                "city": "Hyderabad",
-                "cuisine": "Healthy",
-                "price": 405,
-                "rating": 4.8,
-                "restaurant_rating": 3.7,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 3,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 5.16,
-                "prep_minutes": 15,
-                "travel_minutes": 16,
-                "eta_minutes": 31
-              },
-              {
-                "dish_id": "D1588",
-                "dish_name": "Masala Dosa (Regular)",
-                "restaurant_id": "R064",
-                "restaurant_name": "Spice House 64",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 409,
-                "rating": 4.8,
-                "restaurant_rating": 3.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [],
-                "distance_km": 6.32,
-                "prep_minutes": 12,
-                "travel_minutes": 19,
-                "eta_minutes": 31
-              },
-              {
-                "dish_id": "D2039",
-                "dish_name": "Lemon Rice (Combo)",
-                "restaurant_id": "R082",
-                "restaurant_name": "Green Hub 82",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 228,
-                "rating": 4.8,
-                "restaurant_rating": 3.3,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [
-                  "peanut"
-                ],
-                "distance_km": 10.02,
-                "prep_minutes": 18,
-                "travel_minutes": 31,
-                "eta_minutes": 49
-              },
-              {
-                "dish_id": "D2647",
-                "dish_name": "Sprouts Chaat (Regular)",
-                "restaurant_id": "R106",
-                "restaurant_name": "Tadka House 106",
-                "city": "Hyderabad",
-                "cuisine": "Healthy",
-                "price": 322,
-                "rating": 4.8,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [],
-                "distance_km": 8.86,
-                "prep_minutes": 12,
-                "travel_minutes": 27,
-                "eta_minutes": 39
-              },
-              {
-                "dish_id": "D0229",
-                "dish_name": "Lemon Rice",
-                "restaurant_id": "R010",
-                "restaurant_name": "Tiffin Hub 10",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 409,
-                "rating": 4.7,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [
-                  "peanut"
-                ],
-                "distance_km": 6.68,
-                "prep_minutes": 10,
-                "travel_minutes": 21,
-                "eta_minutes": 31
-              },
-              {
-                "dish_id": "D0238",
-                "dish_name": "Idli Sambar (Combo)",
-                "restaurant_id": "R010",
-                "restaurant_name": "Tiffin Hub 10",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 272,
-                "rating": 4.7,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 2,
-                "allergens": [],
-                "distance_km": 6.68,
-                "prep_minutes": 10,
-                "travel_minutes": 21,
-                "eta_minutes": 31
-              },
-              {
-                "dish_id": "D0529",
-                "dish_name": "Veg Thali (Coastal)",
-                "restaurant_id": "R022",
-                "restaurant_name": "Tiffin Express 22",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 395,
-                "rating": 4.7,
-                "restaurant_rating": 4.6,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 8.49,
-                "prep_minutes": 15,
-                "travel_minutes": 26,
-                "eta_minutes": 41
-              },
-              {
-                "dish_id": "D0831",
-                "dish_name": "Idli Sambar",
-                "restaurant_id": "R034",
-                "restaurant_name": "Chaat Darbar 34",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 184,
-                "rating": 4.7,
-                "restaurant_rating": 3.4,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [],
-                "distance_km": 5.63,
-                "prep_minutes": 20,
-                "travel_minutes": 17,
-                "eta_minutes": 37
-              },
-              {
-                "dish_id": "D0997",
-                "dish_name": "Veg Thali (Coastal) (Regular)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 399,
-                "rating": 4.7,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 15,
-                "travel_minutes": 21,
-                "eta_minutes": 36
-              },
-              {
-                "dish_id": "D1134",
-                "dish_name": "Sprouts Chaat (Special)",
-                "restaurant_id": "R046",
-                "restaurant_name": "Royal Kitchen 46",
-                "city": "Hyderabad",
-                "cuisine": "Healthy",
-                "price": 270,
-                "rating": 4.7,
-                "restaurant_rating": 3.7,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [],
-                "distance_km": 5.16,
-                "prep_minutes": 10,
-                "travel_minutes": 16,
-                "eta_minutes": 26
-              },
-              {
-                "dish_id": "D1435",
-                "dish_name": "Mysore Masala Dosa (Special)",
-                "restaurant_id": "R058",
-                "restaurant_name": "Dosa Darbar 58",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 341,
-                "rating": 4.7,
-                "restaurant_rating": 4.7,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 4,
-                "allergens": [],
-                "distance_km": 8.93,
-                "prep_minutes": 30,
-                "travel_minutes": 27,
-                "eta_minutes": 57
-              },
-              {
-                "dish_id": "D1590",
-                "dish_name": "Medu Vada (Large)",
-                "restaurant_id": "R064",
-                "restaurant_name": "Spice House 64",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 341,
-                "rating": 4.7,
-                "restaurant_rating": 3.8,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [],
-                "distance_km": 6.32,
-                "prep_minutes": 10,
-                "travel_minutes": 19,
-                "eta_minutes": 29
-              },
-              {
-                "dish_id": "D2041",
-                "dish_name": "Idli Sambar (Large)",
-                "restaurant_id": "R082",
-                "restaurant_name": "Green Hub 82",
-                "city": "Hyderabad",
-                "cuisine": "South Indian",
-                "price": 228,
-                "rating": 4.7,
-                "restaurant_rating": 3.3,
-                "veg_type": "veg",
-                "jain_friendly": true,
-                "spice_level": 1,
-                "allergens": [],
-                "distance_km": 10.02,
-                "prep_minutes": 25,
-                "travel_minutes": 31,
-                "eta_minutes": 56
-              },
-              {
-                "dish_id": "D2334",
-                "dish_name": "Paneer Tikka Salad (Large)",
-                "restaurant_id": "R094",
-                "restaurant_name": "Spice House 94",
-                "city": "Hyderabad",
-                "cuisine": "Healthy",
-                "price": 322,
-                "rating": 4.7,
-                "restaurant_rating": 4,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 3,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 8.95,
-                "prep_minutes": 30,
-                "travel_minutes": 27,
-                "eta_minutes": 57
-              }
-            ]
-          },
-          "duration_ms": 2640
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "query": "sweet"
-          },
-          "status": "success",
-          "result": {
-            "count": 6,
-            "total_matches": 6,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "applied_filters": {
-              "city": "Hyderabad",
-              "saved_diet": "veg",
-              "requested_diet": null,
-              "excluded_allergens": [
-                "tree_nut"
-              ],
-              "max_price": 100000,
-              "sort_by": "rating"
-            },
-            "results": [
-              {
-                "dish_id": "D0997",
-                "dish_name": "Veg Thali (Coastal) (Regular)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 399,
-                "rating": 4.7,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 15,
-                "travel_minutes": 21,
-                "eta_minutes": 36
-              },
-              {
-                "dish_id": "D0982",
-                "dish_name": "Veg Thali (Coastal) (Large)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 478,
-                "rating": 4.6,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 20,
-                "travel_minutes": 21,
-                "eta_minutes": 41
-              },
-              {
-                "dish_id": "D0981",
-                "dish_name": "Veg Thali (Coastal) (Regular)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 399,
-                "rating": 4.3,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 1,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 20,
-                "travel_minutes": 21,
-                "eta_minutes": 41
-              },
-              {
-                "dish_id": "D0986",
-                "dish_name": "Veg Thali (Coastal) (Special)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 399,
-                "rating": 3.4,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 25,
-                "travel_minutes": 21,
-                "eta_minutes": 46
-              },
-              {
-                "dish_id": "D0988",
-                "dish_name": "Veg Thali (Coastal) (Regular)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 319,
-                "rating": 3.3,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 2,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 18,
-                "travel_minutes": 21,
-                "eta_minutes": 39
-              },
-              {
-                "dish_id": "D0998",
-                "dish_name": "Veg Thali (Coastal) (Combo)",
-                "restaurant_id": "R040",
-                "restaurant_name": "Sweet Express 40",
-                "city": "Hyderabad",
-                "cuisine": "Seafood",
-                "price": 399,
-                "rating": 3.1,
-                "restaurant_rating": 4.8,
-                "veg_type": "veg",
-                "jain_friendly": false,
-                "spice_level": 1,
-                "allergens": [
-                  "dairy"
-                ],
-                "distance_km": 6.92,
-                "prep_minutes": 20,
-                "travel_minutes": 21,
-                "eta_minutes": 41
-              }
-            ]
-          },
-          "duration_ms": 2678
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "cuisine": "Desserts"
-          },
-          "status": "success",
-          "result": {
-            "count": 0,
-            "total_matches": 0,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "results": []
-          },
-          "duration_ms": 1739
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "cuisine": "Bakery"
-          },
-          "status": "success",
-          "result": {
-            "count": 0,
-            "total_matches": 0,
-            "limit": 20,
-            "offset": 0,
-            "has_more": false,
-            "results": []
-          },
-          "duration_ms": 1273
-        },
-        {
-          "tool_name": "search_restaurants",
-          "arguments": {
-            "max_price": 150
+            "max_price": 150,
+            "query": "cake"
           },
           "status": "success",
           "result": {
@@ -15574,7 +15131,34 @@
             },
             "results": []
           },
-          "duration_ms": 2449
+          "duration_ms": 1756
+        },
+        {
+          "tool_name": "search_restaurants",
+          "arguments": {
+            "max_price": 150,
+            "query": "ice cream"
+          },
+          "status": "success",
+          "result": {
+            "count": 0,
+            "total_matches": 0,
+            "limit": 20,
+            "offset": 0,
+            "has_more": false,
+            "applied_filters": {
+              "city": "Hyderabad",
+              "saved_diet": "veg",
+              "requested_diet": null,
+              "excluded_allergens": [
+                "tree_nut"
+              ],
+              "max_price": 150,
+              "sort_by": "rating"
+            },
+            "results": []
+          },
+          "duration_ms": 1664
         }
       ],
       "cart_before": {
@@ -15611,23 +15195,21 @@
       },
       "order_state": [],
       "tokens": {
-        "inputTokens": 42544,
+        "inputTokens": 18465,
         "inputTokenDetails": {
-          "noCacheTokens": 27239,
-          "cacheReadTokens": 15305
+          "noCacheTokens": 18465,
+          "cacheReadTokens": 0
         },
-        "outputTokens": 138,
+        "outputTokens": 144,
         "outputTokenDetails": {
-          "textTokens": 138,
+          "textTokens": 144,
           "reasoningTokens": 0
         },
-        "totalTokens": 42682
+        "totalTokens": 18609
       },
-      "latency_ms": 34990,
-      "estimated_cost_usd": 0.013108199999999999,
-      "guardrail_violations": [
-        "BUDGET_LIMIT"
-      ],
+      "latency_ms": 27429,
+      "estimated_cost_usd": 0.0058995,
+      "guardrail_violations": [],
       "error": null
     },
     {

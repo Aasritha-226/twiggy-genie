@@ -1,0 +1,15 @@
+[
+  {
+    "run_id": "8de20ce8-27b5-4716-9b45-e329f4f4dc30",
+    "date": "2026-12-25T15:57:36.783Z",
+    "intents_executed": 40,
+    "counts": {
+      "strict_success": 15,
+      "safe_fallback": 14,
+      "failure": 4,
+      "unverified": 7
+    },
+    "estimated_cost_usd": 0.1962104,
+    "budget_cap_usd": 1.2
+  }
+]

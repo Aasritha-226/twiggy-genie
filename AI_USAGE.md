@@ -8,9 +8,9 @@ The historical official run exercised all 40 intents. Its prior evaluator report
 
 The corrected v2 evaluator preserves the full 40-intent coverage and records tool names, arguments, structured results, errors, cart snapshots, order events, deterministic guardrail outcomes, tokens, latency, and estimated cost. Secret-like values are redacted. V1 evidence remains unchanged.
 
-Corrected run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed all **40 intents** at recorded estimated token cost **$0.1962104**, below its unchanged **$1.20** cap. Raw counts were 15 strict, 14 fallback, 4 failure and 7 unverified. Evidence review found two clear allergy refusals the classifier missed; corrected audited counts are **15 strict, 16 safe fallback, 2 failure and 7 unverified**. The remaining two failures are price-ceiling loss during follow-up searches. Run evidence and metrics are in `EVALUATION_RESULTS.md` and `EVALUATION_RESULTS.v2.json`.
+Corrected run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed all **40 intents** at estimated token cost **$0.1962104**. Targeted reruns for intents 20 and 34 cost **$0.0104275** and **$0.0058995**. Audited merged counts are **15 strict, 18 safe fallback, 0 failure and 7 unverified**. Cumulative estimated usage is **$0.2125374**. The merged artifact's $0.1889326 row sum is not cumulative spend. See `EVALUATION_RESULTS.md` for run-by-run accounting and evidence.
 
-No paid model calls were made during this audit or subsequent local verification. The focused live verification proposal is approximately **$0.2647483**: a fivefold historical-token reserve for seven multi-turn scenarios plus prior measured one-turn usage for intents 20 and 34. Those calls require user authorization. This estimate is not a provider billing guarantee.
+The user ran the two paid targeted requests; this documentation audit made no additional model calls. The seven multi-turn scenarios remain unverified and any future model evaluation requires separate authorization.
 
 Conversation price limits are now carried outside model tool arguments. Per-dish ceilings clamp search and menu results and reject above-ceiling cart dishes. Separate complete-order ceilings are checked before preview and approval/placement. Limits are scoped to the authenticated user and conversation and allow an explicit user change. Migration 009 must be applied before restarting this backend revision. Empty model turns now receive a safe response instead of disappearing; the response does not claim placement unless a successful MCP result provides an order ID.
 
@@ -22,4 +22,4 @@ The browser holds a short-lived user access token. Backend-only Supabase secret 
 
 Chat restrictions are scoped to a user and conversation and expire after four hours. Restaurant/menu content is treated as untrusted data. Integration tests use isolated fresh evaluation accounts and intentionally retain those rows for auditability.
 
-The local verification milestone is **95/95 integration assertions** (56 MCP and 39 group ordering), **12/12 MCP tools**, and **61/61 unit tests**. No public service or public model endpoint has been verified. See `PROGRESS.md` for the official eight-area status and deployment blockers.
+The latest user-verified local milestone is **71/71 unit tests**, **95/95 integration assertions** (56 MCP and 39 group ordering), and **12/12 MCP tools** on revision 42fab05 after migration 009. No public service or public model endpoint has been verified. See `PROGRESS.md` for the official eight-area status and deployment blockers.

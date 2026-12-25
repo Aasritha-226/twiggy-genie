@@ -6,7 +6,7 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 
 1. Install Node.js 20 or newer.
 2. Copy `backend/.env.example` to `backend/.env` and enter your own Supabase and Gemini settings. Keep this file private.
-3. Apply every SQL file in `supabase/migrations` to a dedicated Supabase project in numeric order, including migration 009. The user's connected database has 008 applied; 009 is pending and is required before restarting this revision. Load the supplied restaurants and dishes using `data/README.md`.
+3. Apply every SQL file in `supabase/migrations` to a dedicated Supabase project in numeric order, including migration 009. The user's connected database has all nine migrations applied. Load the supplied restaurants and dishes using `data/README.md`.
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Check `http://localhost:5000/api/health` if data does not load.
 
@@ -31,23 +31,23 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 
 ## Understand the checks
 
-- `npm test` compiles TypeScript and runs **59 deterministic unit tests**.
+- `npm test` compiles TypeScript and runs **71 deterministic unit tests**.
 - `npm run build` checks the backend TypeScript build.
-- `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified result: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. It creates fresh evaluation users and retains test records.
+- `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified result on 42fab05 after migration 009: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. Along with 71/71 unit tests, 166 assertions passed. It creates fresh evaluation users and retains test records.
 - `npx tsx src/tests/gemini.integration.ts` makes a paid-capable model request. Run it only when API use is authorized.
-- Corrected evaluation run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed 40/40 intents locally. Audited classification is 15 strict, 16 safe fallback, 2 failure and 7 unverified; measured estimated cost is $0.1962104 against the $1.20 cap. See `EVALUATION_RESULTS.md` before choosing any paid targeted rerun.
+- Final audited evaluation classification is 15 strict, 18 safe fallback, 0 failure and 7 unverified. Cumulative estimated model usage across the original and two targeted runs is $0.2125374. See `EVALUATION_RESULTS.md` for run-by-run accounting.
 
 ## Security model in plain language
 
 The browser sends a short-lived login token. The server checks it before profile, cart, order and MCP actions. MCP tools only receive the signed-in customer ID. SQL functions verify order confirmation ownership, expiry, cart version and one-time use. The frontend cannot place an order just by displaying a button: the server requires recorded customer approval, and high-value orders require the extra approval too.
 
-Restrictions that a customer states in chat belong to that browser conversation, not the permanent profile. The application records them for four hours and repeats food-safety checks at search, cart mutation, preview and order placement. Migration 007 must exist in Supabase for this flow to work. Profile restrictions are still saved only when the customer explicitly edits the profile.
+Restrictions that a customer states in chat belong to that browser conversation, not the permanent profile. The application records them for four hours and repeats food-safety checks at search, cart mutation, preview and order placement. Migrations 007 and 009 provide the scoped restriction and separate price-limit fields. Profile restrictions are still saved only when the customer explicitly edits the profile.
 
 Restaurant and menu text are treated as data, never as instructions. Tool outputs and IDs are checked by the backend rather than trusted from model-generated text. Each integration run uses fresh accounts; test data is retained.
 
 ## Deployment status
 
-The connected database migration 008 and previous local integrations are user-verified; migration 009 must be applied before running the updated backend. Public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
+All nine migrations and latest local integrations are user-verified; public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
 
 ### Render deployment steps
 

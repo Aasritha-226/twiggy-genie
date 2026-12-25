@@ -6,7 +6,7 @@ Twiggy Genie is an AI food discovery and simulated ordering demo. It uses an Exp
 
 1. Install Node.js 20 or later.
 2. In `backend`, copy `.env.example` to `.env` and supply a dedicated Supabase project URL, publishable key, server-only secret, and Gemini API key. Keep `.env` private.
-3. Apply migrations `001` through `009` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. The connected user database has migration 008 applied; migration 009 adds conversation-scoped price ceilings and must be applied before restarting this backend revision.
+3. Apply migrations `001` through `009` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. The connected user database has all nine migrations applied, including the conversation-scoped price ceilings in 009.
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Health is `http://localhost:5000/api/health`; authenticated MCP is `/mcp`.
 
@@ -21,10 +21,10 @@ For shared ordering, create a group and invite participants by code. Each shared
 ## Verification
 
 - `npm test` in `backend` runs the TypeScript build and **71/71 deterministic unit tests**.
-- `npm run test:integration` in `backend` runs both fresh-account suites. Latest user-verified result: **56/56 MCP assertions**, all **12/12 tools**, and **39/39 group assertions**, **95/95 combined**. The four fresh evaluation accounts and test records are retained.
-- The connected database was user-verified at **120 restaurants, 3,000 dishes, and 13/13 tables with RLS enabled**.
-- Corrected evaluation run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed **40/40** intents locally. Evidence-audited results: 15 strict successes, 16 safe fallbacks, 2 failures, 7 unverified. Estimated cost was **$0.1962104** against the unchanged **$1.20** cap. See `EVALUATION_RESULTS.md` for evidence and targeted rerun estimate.
-- Intent 20 and 34 exposed follow-up searches that dropped the requested price ceiling. The system prompt and deterministic regression test now require preserving the ceiling. No cart or order was changed in those cases.
+- `npm run test:integration` in `backend` runs both fresh-account suites. Latest user-verified result on revision **42fab05** after migration 009: **56/56 MCP assertions**, all **12/12 tools**, and **39/39 group assertions**, **95/95 combined**. With **71/71 unit tests**, **166** unit and integration assertions passed.
+- The connected database was user-verified at **120 restaurants, 3,000 dishes, 13/13 tables with RLS enabled**, and **9/9 migrations applied**.
+- Final evidence-audited evaluation counts are **15 strict, 18 safe fallback, 0 failure, 7 unverified**. Cumulative estimated model usage across original and two targeted runs is **$0.2125374**. See `EVALUATION_RESULTS.md` for separate historical, targeted and merged costs.
+- Targeted intents 20 and 34 now use max_price=150 on every search, return no over-ceiling item, leave the cart unchanged and create no order.
 - `npm run verify:remote-mcp` validates all 12 tools with `MCP_SERVER_URL` and a dedicated `MCP_VERIFY_TOKEN`.
 - `npm run smoke:public` checks a deployed service using `PUBLIC_BASE_URL`.
 - `tests/browser-workflow.cjs` covers the customer journey. See `WALKTHROUGH.md` for Playwright setup and opt-in flags. Browser automation has not been run in this workspace.
