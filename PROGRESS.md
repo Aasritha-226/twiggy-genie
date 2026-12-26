@@ -64,7 +64,14 @@ The paid-capable targeted command is `node dist/scripts/evaluate-intents.js "--r
 
 ## UI and browser verification
 
-The existing same-origin app at `/app/` now has responsive navigation, chat and activity styling, actual dish dietary/allergen metadata, contributor quantities, a custom two-stage approval dialog, simulated status timeline, keyboard focus states and reduced-motion handling. Browser coverage is prepared in `tests/browser-workflow.cjs` for login, preferences, search, cart, group ordering, contributor display, voice controls, streaming/Hinglish/weather prompts, approvals, tracking and cancellation. Voice Web APIs are stubbed only in the opt-in browser UI test; no result is claimed from that mock. The browser suite has not been run here.
+### Supplemental live verification — 2026-12-26
+
+- Actual authenticated browser Send → live Gemini SSE → MCP search passed for “Find vegetarian dishes below ₹200.” HTTP 200, two completed `search_restaurants` calls, saved Hyderabad profile, prices ₹184, 12,254 input / 367 output tokens, 11,169 ms reported latency; order count remained zero.
+- Live Hinglish/no-peanut search passed (two completed search tool calls). A saved-city weather/time prompt returned honest weather-unavailable text plus India time; no weather tool ran, so weather remains unverified. A follow-up cart-add prompt succeeded in Hinglish and explicitly said no order was placed; `search_restaurants` and `add_to_cart` completed. Order count remained zero.
+- Observed estimated live usage: $0.0147128. Including a prior attempt conservatively reserved at $0.038 (actual usage unavailable), tracked cumulative estimate is $0.0527128 of the authorized $0.30. See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md). No further live requests were made.
+- Authenticated normal and high-value simulated ordering, separate approval, tracking/cancellation, voice/SSE, and seven viewport screenshots have passed in prior focused browser runs. These results are separate from the live chat checks.
+
+The existing same-origin app at `/app/` has responsive navigation, chat and activity styling, actual dish dietary/allergen metadata, contributor quantities, a custom two-stage approval dialog, simulated status timeline, keyboard focus states and reduced-motion handling. Focused authenticated browser workflows passed for login/profile, search/cart/group transfer, normal and high-value order confirmation, tracking/cancellation, and voice/SSE. Live Gemini evidence and unverified cases are separated above and in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md).
 
 The six bonus paths tracked for demonstration are voice input, spoken replies, Hinglish restriction handling, India time/weather context, shared group ordering, and simulated order tracking/cancellation. Backend evidence exists for Hinglish safety, group ordering, and tracking. Browser/device verification for voice and time/weather is still pending.
 

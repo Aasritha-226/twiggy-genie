@@ -37,6 +37,16 @@ The merged artifact's **$0.1889326** is the sum of its current per-intent rows. 
 
 ## Other verified results and remaining work
 
+### Supplemental bounded live browser verification (2026-12-26)
+
+This was a separate live smoke check, not a rerun or reclassification of the 40-intent evaluation. The first bounded request used an authenticated synthetic account and the actual browser Send control. It returned HTTP 200 SSE, two successful `search_restaurants` MCP calls, 12,254 input tokens, 367 output tokens, and an 11,169 ms reported chat latency. The answer listed vegetarian Hyderabad dishes at ₹184, and the order count stayed 0.
+
+Three further live turns used the same saved profile: Hinglish vegetarian/no-peanut search; saved-city weather and India time; and a multi-turn request to add a suggested dish without placing an order. The first and third returned useful Hinglish answers, and the third completed `add_to_cart` after repeated `search_restaurants` calls. Order count remained 0. The weather turn honestly said weather was unavailable but included India time; only restaurant search tools ran, so weather functionality is **unverified**, not a strict success.
+
+The three follow-up turns measured 12,287/299, 3,893/77, and 13,267/138 input/output tokens. Their estimated costs were $0.0044336, $0.0013604, and $0.0043251. Including the first turn's $0.0045937, observed live usage totals **$0.0147128**. A prior request attempt with no captured usage is conservatively counted at its **$0.038 reservation**, making the tracked cumulative estimate **$0.0527128** of the $0.30 authorization. This is estimated usage, not provider billing, and the prior attempt's actual usage could not be reconciled.
+
+Unverified: live weather retrieval, explicit preview/approval high-value multi-turns through Gemini, and additional unrelated evaluation scenarios. No order placement was attempted in the live chat smoke checks.
+
 - Latest user-verified backend revision: **42fab05**.
 - Build passed; unit tests **71/71**; MCP integration **56/56**; group integration **39/39**; combined integration **95/95**. All **12/12 MCP tools** were discovered and exercised.
 - Database: **9/9 migrations applied**, **13 tables**, **13/13 RLS enabled**; migration 009 has two price columns and two constraints.
