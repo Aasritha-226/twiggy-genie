@@ -79,6 +79,26 @@ async function setAuthState(page, token = null) {
     await signupPage.locator("#auth-submit").click();
     await signupPage.locator("#onboarding-dialog").waitFor({ state: "visible" });
     assert.deepEqual(await signupPage.locator(".onboarding-progress li").allTextContents(), ["Account", "Location", "Preferences", "Genie"]);
+    assert.equal(await signupPage.locator("#onboarding-city").evaluate(node => node === document.activeElement), true, "location dialog should focus the city field");
+    for (const viewport of [{ width: 1280, height: 720 }, { width: 1366, height: 768 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
+      await signupPage.setViewportSize(viewport);
+      const bounds = await signupPage.locator("#onboarding-dialog").evaluate(dialog => {
+        const rect = dialog.getBoundingClientRect();
+        return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: window.innerWidth, height: window.innerHeight, scrollable: dialog.scrollHeight > dialog.clientHeight };
+      });
+      assert.ok(bounds.left >= 0 && bounds.right <= bounds.width, `modal must fit viewport ${viewport.width}x${viewport.height}`);
+      assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.height, `modal must fit viewport ${viewport.width}x${viewport.height}`);
+      assert.equal(await signupPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `modal must not cause horizontal overflow at ${viewport.width}px`);
+      if (viewport.height <= 720) assert.equal(bounds.scrollable, true, `modal must scroll internally at ${viewport.width}x${viewport.height}`);
+      await signupPage.locator("#save-city-browse").scrollIntoViewIfNeeded();
+      const browseButtonVisible = await signupPage.locator("#save-city-browse").evaluate(button => {
+        const dialog = document.querySelector("#onboarding-dialog").getBoundingClientRect();
+        const rect = button.getBoundingClientRect();
+        return rect.top >= dialog.top && rect.bottom <= dialog.bottom && rect.left >= dialog.left && rect.right <= dialog.right;
+      });
+      assert.equal(browseButtonVisible, true, `city browsing button must be reachable inside the modal at ${viewport.width}x${viewport.height}`);
+    }
+    await signupPage.setViewportSize({ width: 1280, height: 720 });
     if (process.env.ONBOARDING_SCREENSHOT_PATH) {
       await signupPage.screenshot({ path: process.env.ONBOARDING_SCREENSHOT_PATH, fullPage: false, animations: "disabled" });
     }
@@ -167,23 +187,35 @@ async function setAuthState(page, token = null) {
     stage = "actionable authentication rate-limit response";
     const ratePage = await context.newPage();
     await mockApi(ratePage, emptyProfile());
-    await ratePage.route("**/api/auth/login", route => route.fulfill({
-      status: 429,
-      headers: { "Retry-After": "60", "Content-Type": "application/json" },
-      body: JSON.stringify({ error: "Account access is temporarily rate-limited.", code: "AUTH_RATE_LIMITED" }),
-    }));
+    let rateLimitRequestSeen = false;
+    await ratePage.route("**/api/auth/login", route => {
+      rateLimitRequestSeen = true;
+      return route.fulfill({
+        status: 429,
+        headers: { "Retry-After": "60", "Content-Type": "application/json" },
+        body: JSON.stringify({ error: "Account access is temporarily rate-limited.", code: "AUTH_RATE_LIMITED" }),
+      });
+    });
     await setAuthState(ratePage);
     await ratePage.goto(`${base}/app/`);
     await ratePage.getByRole("button", { name: "Sign in", exact: true }).click();
     await ratePage.locator("#auth-email").fill("onboarding@example.invalid");
     await ratePage.locator("#auth-password").fill("not-a-real-password-123");
+    const loginResponse = ratePage.waitForResponse(response => response.url().endsWith("/api/auth/login"));
     await ratePage.locator("#auth-submit").click();
-    await ratePage.getByText("Too many account requests right now. Try again in about 1 minute(s). Please wait before trying again.", { exact: true }).waitFor();
+    const mockedRateResponse = await loginResponse;
+    assert.equal(mockedRateResponse.status(), 429);
+    assert.equal(mockedRateResponse.headers()["retry-after"], "60");
+    await ratePage.waitForFunction(() => !!document.querySelector("#auth-message")?.textContent.trim(), undefined, { timeout: 5000 });
+    const rateLimitMessage = (await ratePage.locator("#auth-message").innerText()).trim();
+    assert.equal(rateLimitRequestSeen, true, "the login endpoint must receive the mocked 429 response");
+    assert.equal(rateLimitMessage, "Too many account requests right now. Try again in about 1 minute(s). Please wait before trying again.", `unexpected rendered rate-limit message: ${JSON.stringify(rateLimitMessage)}`);
 
     console.log(JSON.stringify({
       status: "passed",
       scenarios: ["signup location and preferences", "auth modal dismissal", "denied geolocation fallback", "manual location persistence", "returning customer persistence", "location change saves browser coordinates", "city-only browsing and checkout address gate", "missing-location search/chat gate", "actionable authentication rate limit"],
       api: "mocked; no Gemini or database calls",
+      rendered_rate_limit_message: rateLimitMessage,
     }));
     await context.close();
   } catch (error) {
