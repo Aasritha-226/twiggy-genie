@@ -25,7 +25,7 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
         }
       };
       window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
-      window.speechSynthesis = { speak: utterance => window.__genieSpoken.push(utterance.text) };
+      Object.defineProperty(window.speechSynthesis, "speak", { configurable: true, value: utterance => window.__genieSpoken.push(utterance.text) });
     });
     await page.goto(`${base}/app/`);
     workflowStage = "navigation and skip-link accessibility";
@@ -202,6 +202,9 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
         page.off("response", highValueApprovalListener);
       }
       if (await page.locator("#approval-dialog").evaluate(dialog => dialog.open)) throw new Error("approval dialog should close after separately approved placement");
+      await page.getByRole("button", { name: "Track order", exact: true }).click();
+      await page.locator(".tracking-steps").waitFor();
+      page.once("dialog", dialog => dialog.accept());
       await page.getByRole("button", { name: "Cancel simulated order", exact: true }).click();
       await page.getByText("CANCELLED", { exact: true }).waitFor();
     }
