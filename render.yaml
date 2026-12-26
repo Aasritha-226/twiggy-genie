@@ -19,8 +19,8 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: CORS_ORIGINS
-        sync: false
+        value: https://twiggy-genie-yc4t.onrender.com
       - key: MCP_ALLOWED_ORIGINS
-        sync: false
+        value: https://twiggy-genie-yc4t.onrender.com
       - key: MCP_SERVER_URL
-        sync: false
+        value: https://twiggy-genie-yc4t.onrender.com/mcp

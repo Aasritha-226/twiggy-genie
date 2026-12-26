@@ -1,5 +1,5 @@
 const state={token:localStorage.getItem('genie-token'),cart:null,cartLoadVersion:0,chatMessages:[],mode:'login',preview:null,profile:null,profileReady:false,locationComplete:false,deliveryAddressComplete:false,newSignupPending:false,group:null,results:[],conversationId:sessionStorage.getItem('genie-conversation-id')||crypto.randomUUID()};sessionStorage.setItem('genie-conversation-id',state.conversationId);
-const $=id=>document.getElementById(id);const apiBase=localStorage.getItem('genie-api')||'http://localhost:5000';
+const $=id=>document.getElementById(id);function resolveApiBase(hostname,origin,savedApiBase){const localFrontend=['localhost','127.0.0.1','::1'].includes(hostname);const savedIsLocal=typeof savedApiBase==='string'&&/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(?:\/|$)/i.test(savedApiBase);if(savedApiBase&&(!savedIsLocal||localFrontend))return savedApiBase;return localFrontend?'http://localhost:5000':origin}const apiBase=resolveApiBase(location.hostname,location.origin,localStorage.getItem('genie-api'));
 async function api(path,options={}) {
   const response=await fetch(apiBase+path,{...options,headers:{"Content-Type":"application/json","X-Genie-Conversation-Id":state.conversationId,...(state.token?{Authorization:"Bearer "+state.token} :{}),...(options.headers||{})}});
   const body=await response.json().catch(()=>({}));

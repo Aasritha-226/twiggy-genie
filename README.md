@@ -12,6 +12,8 @@ Twiggy Genie is an AI food discovery and simulated ordering demo. It uses an Exp
 
 Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to exact comma-separated origins. Keep Supabase secret and Gemini keys in the backend runtime only. For the same-origin Render deployment, set `MCP_SERVER_URL` to the service's public URL ending in `/mcp` and `GEMINI_MODEL=gemini-3.5-flash-lite`.
 
+The production frontend uses its own page origin for API requests and ignores stale localhost API overrides. `render.yaml` sets the deployed Render origin for CORS and MCP-origin validation.
+
 ## Product flows
 
 Sign in, save city/address/diet/allergies/budget, search real dataset dishes, inspect dietary and allergen metadata, add to the cart, and review the actual order preview. The custom approval dialog records explicit approval; orders above ₹2,000 require a separate second approval. Order progress is simulated and comes from the database tracking endpoint.
@@ -30,7 +32,7 @@ For shared ordering, create a group and invite participants by code. Each shared
 - Targeted intents 20 and 34 now use max_price=150 on every search, return no over-ceiling item, leave the cart unchanged and create no order.
 - `npm run verify:remote-mcp` validates all 12 tools with `MCP_SERVER_URL` and a dedicated `MCP_VERIFY_TOKEN`.
 - `npm run smoke:public` checks a deployed service using `PUBLIC_BASE_URL`.
-- `tests/browser-workflow.cjs` covers the customer journey. See `WALKTHROUGH.md` for Playwright setup and opt-in flags. Browser automation has not been run in this workspace.
+- `tests/browser-workflow.cjs` covers the customer journey. See `WALKTHROUGH.md` for Playwright setup and opt-in flags. Authenticated synthetic-account runs verified login, standard and separate high-value approval, simulated tracking/cancellation, voice/SSE, and bounded live food-discovery chat. The standalone production API-origin regression is `node tests/deployment-api-base.test.cjs` (5 cases).
 
 ## Deployment preparation
 
