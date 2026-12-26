@@ -141,10 +141,14 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     if (process.env.E2E_ALLOW_ORDERS === "1") {
       workflowStage = "normal-value order approval and tracking";
       const approvalResponses = [];
+      let nextPreviewResponse;
+      const previewResponseListener = response => { if (response.url().endsWith("/api/orders/preview")) nextPreviewResponse = response; };
+      page.on("response", previewResponseListener);
       const approvalResponseListener = response => { if (response.url().endsWith("/api/approval")) approvalResponses.push({ status: response.status(), body: response.text().catch(() => "") }); };
       page.on("response", approvalResponseListener);
       await page.locator("#preview-btn").click();
       await page.locator("#approve").click();
+      if (nextPreviewResponse?.status() !== 200) throw new Error(`fresh preview request failed: ${nextPreviewResponse?.status() ?? "no response"}`);
       await page.locator("#approval-submit").click();
       try {
         await page.getByRole("button", { name: "Track order", exact: true }).waitFor({ timeout: 20_000 });
@@ -154,10 +158,12 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
         throw new Error(JSON.stringify({ ...diagnostic, approvalResponses: responses }));
       } finally {
         page.off("response", approvalResponseListener);
+        page.off("response", previewResponseListener);
       }
       if (!(await page.locator("#approval-summary").innerText()).includes("items")) throw new Error("Order approval dialog did not show the reviewed total");
       await page.getByRole("button", { name: "Track order", exact: true }).click();
       await page.locator(".tracking-steps").waitFor();
+      page.once("dialog", dialog => dialog.accept());
       await page.getByRole("button", { name: "Cancel simulated order", exact: true }).click();
       await page.getByText("CANCELLED", { exact: true }).waitFor();
       workflowStage = "high-value cart preparation and separate approval";
