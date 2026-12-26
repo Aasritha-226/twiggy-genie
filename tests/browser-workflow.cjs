@@ -63,7 +63,10 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     if (process.env.E2E_BONUS === "1") {
       workflowStage = "mocked voice input and spoken reply";
       let spokenChatBody;
+      let voiceResultDelivered = false;
+      let interceptedChatRequests = 0;
       await page.route("**/api/chat", async route => {
+        interceptedChatRequests += 1;
         spokenChatBody = route.request().postDataJSON();
         const frames = [
           `event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: "A vegetarian option is ready to review." })}\n\n`,
@@ -72,8 +75,11 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
         await route.fulfill({ status: 200, contentType: "text/event-stream", body: frames });
       });
       await page.locator("#voice-replies").click();
+      await page.evaluate(() => { window.__genieVoiceResultDelivered = false; });
       await page.locator("#voice-btn").click();
-      await page.waitForFunction(() => document.querySelector(".genie-bubble:last-child")?.textContent === "A vegetarian option is ready to review.");
+      await page.waitForFunction(() => document.querySelector(".genie-bubble:last-child")?.textContent === "A vegetarian option is ready to review.", null, { timeout: 7000 }).catch(() => {
+        throw new Error(JSON.stringify({ voice_button_disabled: document.querySelector("#voice-btn")?.disabled, voice_input: document.querySelector("#chat-input")?.value, chat_send_disabled: document.querySelector("#chat-send")?.disabled, user_bubbles: document.querySelectorAll(".user-bubble").length, genie_bubbles: [...document.querySelectorAll(".genie-bubble")].map(node => node.textContent), intercepted_chat_requests: interceptedChatRequests, status: document.querySelector("#status")?.textContent, chat_state: document.querySelector("#chat-state")?.textContent }));
+      });
       if (spokenChatBody?.messages?.at(-1)?.content !== "Find a vegetarian dinner, no peanuts") throw new Error("Voice input did not send the recognized request through chat");
       if (!(await page.evaluate(() => window.__genieSpoken.includes("A vegetarian option is ready to review.")))) throw new Error("Voice reply setting did not speak the streamed response");
       await page.unroute("**/api/chat");
@@ -102,7 +108,8 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
     }
     workflowStage = "shared-cart transfer and order preview";
     await page.locator("#group-checkout").click();
-    await page.locator("#preview").getByText("Order preview", { exact: true }).waitFor();
+    await page.locator("#preview .preview-order").waitFor({ state: "visible" });
+    if (!(await page.locator("#preview .preview-items li").count())) throw new Error("Group checkout preview must show the transferred dish items");
 
     if (process.env.E2E_CHAT === "1") {
       workflowStage = "live streaming, Hinglish restriction and time/weather chat";
@@ -133,10 +140,21 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
 
     if (process.env.E2E_ALLOW_ORDERS === "1") {
       workflowStage = "normal-value order approval and tracking";
+      const approvalResponses = [];
+      const approvalResponseListener = response => { if (response.url().endsWith("/api/approval")) approvalResponses.push({ status: response.status(), body: response.text().catch(() => "") }); };
+      page.on("response", approvalResponseListener);
       await page.locator("#preview-btn").click();
       await page.locator("#approve").click();
       await page.locator("#approval-submit").click();
-      await page.getByRole("button", { name: "Track order", exact: true }).waitFor({ timeout: 20_000 });
+      try {
+        await page.getByRole("button", { name: "Track order", exact: true }).waitFor({ timeout: 20_000 });
+      } catch {
+        const diagnostic = await page.evaluate(() => ({ approvalDialogOpen: document.querySelector("#approval-dialog")?.open, approvalMessage: document.querySelector("#approval-message")?.textContent, approvalButtonText: document.querySelector("#approval-submit")?.textContent, approvalButtonDisabled: document.querySelector("#approval-submit")?.disabled, previewText: document.querySelector("#preview")?.innerText, trackButtons: [...document.querySelectorAll("button")].filter(button => button.textContent.trim() === "Track order").length }));
+        const responses = await Promise.all(approvalResponses.map(async response => ({ status: response.status, body: await response.body })));
+        throw new Error(JSON.stringify({ ...diagnostic, approvalResponses: responses }));
+      } finally {
+        page.off("response", approvalResponseListener);
+      }
       if (!(await page.locator("#approval-summary").innerText()).includes("items")) throw new Error("Order approval dialog did not show the reviewed total");
       await page.getByRole("button", { name: "Track order", exact: true }).click();
       await page.locator(".tracking-steps").waitFor();
