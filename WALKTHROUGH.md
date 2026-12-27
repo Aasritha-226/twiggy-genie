@@ -1,8 +1,14 @@
 # Twiggy Genie walkthrough
 
+## Production verification: 7e91f00 (2026-12-27)
+
+The 7e91f00 Render release passed authenticated synthetic browser ordering regressions with assistant turns mocked, no Gemini calls, and production commerce/order APIs. Verified two ₹184 units under ₹200 per-unit and ₹500 total budgets; highest-rated dish ID and quantity one; no clear-cart mutation; natural approval and repeated-confirmation replay protection; active preview ID/expiry reuse; expired and changed-cart previews; separate approval above ₹2,000; verified order ID; owner-scoped order history; automatic tracking start/cancellation; and completed trace archiving. The public MCP SDK check found all 12 tools. Health/database, current HTML/JS/CSS markers, landing flow, safe Markdown, sign-out isolation, New chat reset, saved preference/basket retention, and all seven viewports passed with 0 browser errors. Screenshot directories: `%TEMP%\twiggy-production-7e91f00-final` and `%TEMP%\twiggy-production-landing-7e91f00`.
+
+The production landing workflow initially reported `/api/orders` 404s because its mocked API fixture lacked the newly added order-history endpoint. The fixture was corrected to return an empty synthetic order list; the rerun passed with 0 errors. This was a test-harness omission, not a production API defect.
+
 ## Chat quality regression evidence — 2026-12-27
 
-The latest local chat-quality patch passed the backend TypeScript build and **90/90** unit tests. `tests/chat-rendering-regression.cjs` passed a mocked SSE browser flow for partial-preview replacement, escaped Markdown/newlines/numbering and XSS-safe rendering. The unit tests cover single-flight identical cart calls, extraction of safe MCP cart error details, bare-yes ambiguity and preview-grounded fallback. No Gemini calls were made. The browser runner could not reach a local backend on port 5000, so route-level clarification and real MCP execution remain unverified end to end. Available logs do not identify the original cart rejection: chat exposed only generic `MCP_TOOL_ERROR` although the cart tool returned its safe reason in MCP text content. The code now extracts the underlying safe code/message for future calls. This patch has not yet been deployed or publicly verified.
+Historical note from the pre-7e91f00 local run: the chat-quality patch then passed **90/90** unit tests and the mocked SSE rendering test, while the browser runner could not reach its local API. The deployed 7e91f00 regression now verifies the route and commerce flow against production with deterministic assistant turns; current results and limitations are recorded above.
 
 This guide follows the app from a beginner’s point of view. Twiggy Genie simulates ordering; it does not charge money or deliver food.
 

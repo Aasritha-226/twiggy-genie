@@ -45,6 +45,7 @@ function cart() {
   page.on("pageerror", error => errors.push({ type: "pageerror", message: error.message }));
   page.on("console", message => { if (message.type() === "error") errors.push({ type: "console", message: message.text() }); });
   page.on("requestfailed", request => errors.push({ type: "requestfailed", url: request.url(), error: request.failure()?.errorText }));
+  page.on("response", response => { if (response.status() >= 400) errors.push({ type: "http", status: response.status(), url: response.url() }); });
   await page.addInitScript(() => localStorage.setItem("genie-active-order:landing-user", "ORDER-LANDING-1"));
   await page.route("**/api/**", async route => {
     const request = route.request();
@@ -59,6 +60,7 @@ function cart() {
       return json(200, { message: "Profile updated successfully", profile });
     }
     if (url.pathname === "/api/cart" && request.method() === "GET") return json(200, basket);
+    if (url.pathname === "/api/orders" && request.method() === "GET") return json(200, { orders: [] });
     if (url.pathname === "/api/search" && request.method() === "POST") return json(200, { count: 1, applied_filters: { city: profile.city }, results: [{ dish_id: "D0184", dish_name: "Idli Sambar", restaurant_name: "Test Cafe", cuisine: "South Indian", price: 184, eta_minutes: 24, restaurant_rating: 4.5, veg_type: "veg", allergens: [], jain_friendly: false }] });
     if (url.pathname === "/api/cart/items" && request.method() === "POST") {
       basket = { ...basket, item_count: 2, subtotal: 368, total_amount: 368, items: [{ dish_id: "D0184", dish_name: "Idli Sambar", quantity: 2, unit_price: 184, line_total: 368 }] };

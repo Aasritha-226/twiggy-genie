@@ -139,6 +139,17 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
         await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body });
         return;
       }
+      if (chatRequest === 2) {
+        const ranked = [...search.results].sort((a, b) => (b.restaurant_rating ?? -1) - (a.restaurant_rating ?? -1) || (b.rating ?? -1) - (a.rating ?? -1) || a.eta_minutes - b.eta_minutes || a.price - b.price || a.dish_id.localeCompare(b.dish_id))[0];
+        const addedResponse = await fetch(`${base}/api/cart/items`, { method: "POST", headers, body: JSON.stringify({ dish_id: ranked.dish_id, quantity: 1 }) });
+        const added = await addedResponse.json();
+        assert.equal(addedResponse.status, 200, "deterministic best-rated fixture uses the live authenticated cart API");
+        const body = frame("mcp-start", { tool_name: "add_to_cart", arguments: { dish_id: ranked.dish_id, quantity: 1 } })
+          + frame("mcp-execution", { tool_name: "add_to_cart", arguments: { dish_id: ranked.dish_id, quantity: 1 }, status: "success", result: added, duration_ms: 12 })
+          + frame("text-delta", { type: "text-delta", text: `I selected ${ranked.dish_name}, the highest-rated eligible option, and added one unit at ₹${ranked.price}.` });
+        await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body });
+        return;
+      }
       if (chatRequest === 3) {
         const previewResponse = await fetch(`${base}/api/orders/preview`, { method: "POST", headers, body: "{}" });
         const preview = await previewResponse.json();
@@ -174,8 +185,10 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent === "1", null, { timeout: 10000 });
     const selectedCart = await fetch(`${base}/api/cart`, { headers }).then(response => response.json());
     assert.equal(selectedCart.items.length, 1, "explicit selection must add only one dish variant");
+    assert.equal(selectedCart.items[0].dish_id, ranked.dish_id, "the selected catalog dish must not be silently substituted");
     assert.equal(selectedCart.items[0].quantity, 1, "the selected quantity must remain one without a quantity-change request");
     assert.ok(selectedCart.items[0].unit_price <= 200, "each selected unit must honor the Rs 200 dish ceiling");
+    assert.equal(await page.locator(".chat-tool-row[data-tool-name='clear_cart']").count(), 0, "the basket must not be cleared during dish selection or approval");
 
     await page.locator("#chat-input").fill("yes place the order");
     await page.locator("#chat-send").click();
@@ -193,6 +206,7 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     const placedText = await page.locator(".chat-bubble.genie-bubble").last().innerText();
     const orderId = placedText.match(/Order ID: ([\da-f-]{36})/i)?.[1];
     assert.ok(orderId, `chat must report only the verified placed order ID (actual=${placedText})`);
+    await page.waitForFunction(id => [...document.querySelectorAll("#chat-activity-archive details summary")].some(node => node.textContent.includes(id)), orderId, { timeout: 10000 });
     assert.equal(typeof activeConfirmationId, "string");
     await page.locator(`.order-history-card[data-order-id="${orderId}"]`).waitFor({ timeout: 10000 });
     const ownHistory = await fetch(`${base}/api/orders`, { headers }).then(response => response.json());
@@ -209,6 +223,11 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     await page.getByRole("button", { name: "Cancel simulated order" }).click();
     await page.getByText("CANCELLED", { exact: true }).waitFor({ timeout: 10000 });
     assert.equal(await page.getByRole("button", { name: "Cancel simulated order" }).count(), 0, "cancelled order must stop offering cancellation");
+    const priorConversationId = await page.evaluate(() => state.conversationId);
+    await page.locator("#new-chat-btn").click();
+    await page.waitForFunction(previous => state.conversationId !== previous, priorConversationId);
+    await page.locator(`.order-history-card[data-order-id="${orderId}"]`).waitFor({ timeout: 10000 });
+    assert.equal(await page.locator("#chat-activity .chat-tool-row").count(), 0, "New chat clears the active task trace");
 
     const clarificationToken = await syntheticToken();
     const clarificationConversation = crypto.randomUUID();

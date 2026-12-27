@@ -170,10 +170,12 @@ async function main() {
     await addButton.click();
     await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent === "1", null, { timeout: 10000 });
     const oldConversationId = await page.evaluate(() => state.conversationId);
+    const savedPreferencesBeforeNewChat = await page.evaluate(() => ({ diet: state.profile.diet, allergens: [...(state.profile.allergens || [])], budget: state.profile.budget }));
     await page.locator("#new-chat-btn").click();
     await page.waitForFunction(previous => state.conversationId !== previous && document.querySelector("#cart-count")?.textContent === "1", oldConversationId);
     assert.equal(await page.evaluate(() => state.chatMessages.length), 0, "New chat clears prior turns");
     assert.equal(await page.evaluate(() => state.chatRecommendations.length), 0, "New chat clears pending recommendation selection");
+    assert.deepEqual(await page.evaluate(() => ({ diet: state.profile.diet, allergens: [...(state.profile.allergens || [])], budget: state.profile.budget })), savedPreferencesBeforeNewChat, "New chat preserves saved profile restrictions and budget");
     assert.equal(await page.evaluate(() => sessionStorage.getItem("genie-conversation-id") === state.conversationId), true, "New chat persists a fresh restriction scope");
     assert.equal(await page.locator("#chat-activity .chat-tool-row").count(), 0, "New chat begins with a clean active trace");
     await page.locator("#auth-toggle").click();
