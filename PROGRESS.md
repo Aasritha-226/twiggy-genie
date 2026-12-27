@@ -1,6 +1,6 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-27. Commits c6df3d2, 6d7ac1f and 4020a1e are pushed; Render serves the 4020a1e bundle. Build and 79/79 unit tests passed; seeded integrations passed 66/66 MCP and 39/39 group assertions. Authenticated public browser tests passed for 11 Find food queries, all four shortcuts, exact normal/high-value chat approval, repeated confirmation, expiry, cart changes, tracking and cancellation. Both browser suites recorded zero console, page or network errors. Public health and app returned HTTP 200, evaluation-token authentication passed, and authenticated MCP discovered all 12 tools. Initial model turns were mocked; no Gemini calls were made.
+Updated 2026-12-27. Commit 9bc91cd is pushed with the first-turn chat reliability fix. Its local build and 86/86 unit tests passed; seeded integrations passed 66/66 MCP and 39/39 group assertions. Prior Render deployment 4020a1e passed public discovery/order browser verification. Current public exact-prompt tests still show the old backend metrics and duplicate-search behavior; post-fix Render verification remains blocked on deployment. One actual Gemini reproduction completed safely before the fix; do not count that as post-fix evidence. Remaining model allowance is not exactly reconciled after one stale-deployment request whose output was not printed.
 
 ## Eight-area rubric (130 available points)
 
@@ -12,7 +12,7 @@ Updated 2026-12-27. Commits c6df3d2, 6d7ac1f and 4020a1e are pushed; Render serv
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
-| Engineering | 10 | Partial | TypeScript build and 79/79 unit tests passed; 105/105 integration assertions passed; authenticated public browser regressions rendered real catalog cards and completed order flows with zero browser errors | Remaining submission checklist items and device-specific checks |
+| Engineering | 10 | Partial | Latest pushed build and 86/86 unit tests pass; 105/105 integration assertions pass; prior Render browser regression verified real catalog/order flows with zero browser errors | Render rollout and post-fix exact-prompt public browser verification |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
 
 ### Official checklist counts

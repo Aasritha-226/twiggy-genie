@@ -6,6 +6,14 @@ Migration 009 is applied and the 42fab05 backend revision passed the locally run
 
 The multi-turn order loop fix adds **79/79 deterministic unit tests passing**, including narrow text approval matching, best-rated recommendation selection and preview-idempotency checks. No Gemini calls were made and no evaluation artifacts or cost records were modified. `npm run test:browser:chat-order` is an authenticated synthetic-account Playwright workflow: initial recommendation and preview model turns are mocked, while seeded-catalog ranking, MCP cart mutation, preview reuse, text approvals, replay prevention, separate high-value approval, placement, tracking and cancellation use the actual backend. After Render deployed 4020a1e, this browser workflow passed against the public app. Both public browser suites reported zero console, page or network errors. Production migration 010 is applied.
 
+### First-turn live chat investigation
+
+- The exact prompt was sent from a fresh authenticated synthetic-account browser to public Gemini. Before the fix, it completed in **18.676 seconds**, **5 model steps**, four `tool-calls` finishes followed by `stop`, with 4 model tool calls. Search 1 used `cuisine: "chicken"` and returned zero; search 2 used `query: "chicken"` and returned two eligible dishes. The model added a dish and previewed it, then asked for approval; it did not place an order. Usage was **21,835 input / 185 output tokens**, estimated **$0.007013**.
+- This did not reproduce the earlier generic response. The earlier failed request did not retain a model trace. Inspection showed the generic response was the no-assistant-text fallback after a completed stream; it discarded valid nonempty search results. No evidence establishes whether the unavailable failed stream stopped at the old eight-step cap or a timeout.
+- Commit `9bc91cd` adds dish-query normalization, a 30-minute quick-delivery constraint, per-turn equivalent-search reuse, grounded search/preview fallback text, six-step/600-output-token caps, 45-second model and 15-second MCP timeouts, and finish/step/tool diagnostics.
+- Public exact-prompt checks after the push still returned the old metrics shape (no `model_steps`) and old two-search arguments, proving Render was still serving the previous handler. One of those stale-deployment runs measured **21,857 input / 190 output tokens**, estimated **$0.0070321**; an intervening call's usage was not printed before an assertion failure. Post-fix public behavior is therefore **not verified yet**. No further Gemini calls were made after this was confirmed.
+- Current local regression: build and **86/86 unit tests passed**; seeded integrations passed **66/66 MCP** and **39/39 group** assertions.
+
 ## Historical, targeted, merged and audited results
 
 | Artifact/result | Run ID | Meaning | Classification / cost |
