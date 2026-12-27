@@ -30,8 +30,8 @@ For shared ordering, create a group and invite participants by code. Each shared
 - The connected database was user-verified at **120 restaurants, 3,000 dishes, 13/13 tables with RLS enabled**, and **9/9 migrations applied**.
 - Final evidence-audited evaluation counts are **15 strict, 18 safe fallback, 0 failure, 7 unverified**. Cumulative estimated model usage across original and two targeted runs is **$0.2125374**. See `EVALUATION_RESULTS.md` for separate historical, targeted and merged costs.
 - Targeted intents 20 and 34 now use max_price=150 on every search, return no over-ceiling item, leave the cart unchanged and create no order.
-- `npm run verify:remote-mcp` validates all 12 tools with `MCP_SERVER_URL` and a dedicated `MCP_VERIFY_TOKEN`. A remote authenticated token was unavailable during this release pass.
-- `npm run smoke:public` checks a deployed service using `PUBLIC_BASE_URL`. Public `/`, `/api/health`, and `/app/` returned HTTP 200; this read-only smoke ran before the current source changes were pushed, so it does not verify the new release build.
+- `npm run verify:remote-mcp` validates all 12 tools with `MCP_SERVER_URL` and a dedicated `MCP_VERIFY_TOKEN`. Release smoke authenticated with a synthetic evaluation token, discovered 12/12 public tools, and ran a safe search returning 8 results within price/ETA filters.
+- `npm run smoke:public` checks a deployed service using `PUBLIC_BASE_URL`. Public `/`, `/api/health`, and `/app/` returned HTTP 200. Render still serves its previous frontend bundle; release markers were not present when checked after the push.
 - `tests/browser-workflow.cjs` covers the customer journey. See `WALKTHROUGH.md` for Playwright setup and opt-in flags. Authenticated synthetic-account runs verified login, standard and separate high-value approval, simulated tracking/cancellation, voice/SSE, and bounded live food-discovery chat. The standalone production API-origin regression is `node tests/deployment-api-base.test.cjs` (5 cases).
 
 ## Deployment preparation

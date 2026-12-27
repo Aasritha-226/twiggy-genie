@@ -43,6 +43,7 @@ The merged artifact's **$0.1889326** is the sum of its current per-intent rows. 
 - Group integration: **39/39 assertions passed**. Combined MCP/group assertions: **105/105**. Synthetic test accounts and simulated order records were retained; no customer data was deleted. These tests did not call Gemini.
 - Mocked Playwright onboarding: **9/9 scenarios passed** against the public frontend with API routes intercepted, so no account, database or Gemini request was made.
 - Public pre-release read-only smoke returned HTTP 200 for `/`, `/api/health` and `/app/`. This ran before the release changes were pushed and is not a current-build verification.
+- After pushing `b9bb3b0`, public health/frontend again returned HTTP 200. The evaluation-token endpoint returned HTTP 200; authenticated MCP listed **12/12 tools** and a read-only search returned **8** results within ₹300 and 30-minute limits. The token was not printed and the synthetic account remains as test evidence. Marker checks confirmed Render has not switched to the current frontend bundle yet.
 - Signup now passes `APP_PUBLIC_URL` as Supabase `emailRedirectTo`; production value is the public `/app/` URL. The real confirmation email was not exercised. Authenticated remote MCP and public account browser checks are pending a dedicated remote test token/account.
 - No evaluation artifacts were overwritten and no additional paid Gemini calls were made.
 

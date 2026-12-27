@@ -1,6 +1,6 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-27. Release fixes are implemented in the working tree. Build and unit tests passed (73/73); seeded-database MCP integration passed 66/66, group integration passed 39/39, and mocked onboarding passed 9/9. Public root/health/frontend smoke returned 200 before these source changes were pushed, so the current release build is not yet publicly verified. No additional Gemini calls were made.
+Updated 2026-12-27. Commit `b9bb3b0` is pushed to `origin/main`. Build and unit tests passed (73/73); seeded-database MCP integration passed 66/66, group integration passed 39/39, and mocked onboarding passed 9/9. Public health/frontend smoke returned 200. Authenticated public MCP issued a synthetic token, listed all 12 tools, and returned 8 safe read-only search results. Render still serves the pre-release frontend bundle, so the current release build is not yet deployed. No additional Gemini calls were made.
 
 ## Eight-area rubric (130 available points)
 
@@ -8,7 +8,7 @@ Updated 2026-12-27. Release fixes are implemented in the working tree. Build and
 |---|---:|---|---|---|
 | Auth and data model | 10 | Partial | 9/9 mocked onboarding scenarios passed; synthetic account auth and profile flows passed in local integration; prior database evidence is 13/13 RLS tables | Production confirmation link and authenticated remote browser check |
 | Commerce API | 15 | Complete locally | 105/105 combined synthetic MCP/group assertions passed, including explicit approvals, expiry, tracking, cancellation and participant restrictions | Verify current build after deploy |
-| MCP server | 20 | Complete locally | All 12 tools discovered/exercised; 66/66 synthetic MCP assertions passed, including seeded discovery and saved-budget regressions | Authenticated public MCP token check |
+| MCP server | 20 | Complete | All 12 tools discovered/exercised; 66/66 synthetic MCP assertions passed; public authenticated MCP listed all tools and returned 8 safe search results | Recheck after current Render deploy |
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
@@ -17,7 +17,7 @@ Updated 2026-12-27. Release fixes are implemented in the working tree. Build and
 
 ### Official checklist counts
 
-- Publicly verified areas: **0/8** (health and frontend HTTP smoke are verified; authenticated production behavior is not).
+- Publicly verified areas: **1/8** (MCP discovery and read-only search verified; current frontend bundle rollout and other public workflows remain pending).
 - Completed and locally verified: **3/8** (Commerce API, MCP server, Guardrails).
 - Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus).
 - Not started: **0/8**.
@@ -29,8 +29,8 @@ Updated 2026-12-27. Release fixes are implemented in the working tree. Build and
 - Release group-order integration on 2026-12-27: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
 - Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. The release integration reruns are listed above.
 - Current onboarding work: TypeScript build passed with **73/73 unit tests**. `tests/onboarding-workflow.cjs` passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. These mock API responses and do not verify a real account or Supabase.
-- Public pre-release smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. A single public evaluation-token request also returned HTTP 200 and issued a token (not printed); it created one synthetic evaluation account. These checks ran against the deployed build before release changes and do not count as verification of the current working tree.
-- Signup now supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real signup/email link was not exercised. Remote authenticated MCP and real-account public browser checks remain unverified because dedicated remote credentials were unavailable.
+- Public smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. The public evaluation-token endpoint returned HTTP 200 and issued a token (never printed). Authenticated public MCP listed **12/12 tools** and a read-only `search_restaurants` call returned **8** dishes, all `price <= ₹300` and `ETA <= 30 min`. One synthetic evaluation account was retained by design. Render still serves the pre-release frontend bundle, so release frontend markers are absent.
+- Signup now supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real signup/email link and authenticated public browser flow were not exercised. Current frontend deployment verification remains pending.
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; **9/9 migrations applied**, with migration 009 verified as two price columns and two constraints.
 - Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
 - Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
