@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./voice.css">
   <link rel="stylesheet" href="./polish.css">
+  <link rel="stylesheet" href="./refined.css">
 </head>
 <body>
   <a class="skip-link" href="#discover">Skip to food discovery</a>
@@ -26,22 +27,22 @@
 
   <main id="top">
     <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy"><h1 id="hero-title">Your next<br><em>good meal</em> starts here.</h1><p>Tell Genie what sounds good. We’ll find a real menu match that fits your preferences.</p><a class="hero-link" href="#discover">Explore the menu <span aria-hidden="true">↓</span></a></div>
-      <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one">✳</div><div class="hero-orbit orbit-two">✦</div><div class="hero-plate"><div class="plate-ring"></div><div class="plate-food">🥗</div></div><div class="hero-note"><span class="hero-note-mark">✓</span><span><strong>Made around you</strong><small>Diet and allergy aware</small></span></div></div>
+      <div class="hero-copy"><span class="eyebrow hero-kicker">FOOD DISCOVERY · HYDERABAD &amp; MORE</span><h1 id="hero-title">Find food <br><em>that fits.</em></h1><p>Chat for a recommendation or search the menu directly. Your saved preferences stay in effect.</p><a class="hero-link" href="#discover">Start with Genie <span aria-hidden="true">↓</span></a></div>
+      <div class="hero-index" aria-label="Ways to find a meal"><div><span>01</span><strong>Ask</strong><small>Describe a dish, cuisine or craving</small></div><div><span>02</span><strong>Browse</strong><small>Filter real menu matches</small></div><div><span>03</span><strong>Review</strong><small>Orders are simulated</small></div></div>
     </section>
 
     <section id="discover" class="workspace" aria-label="Food discovery and order">
       <div class="main-column">
         <section class="discovery-section" aria-labelledby="discover-heading">
-          <div class="section-head"><div><span class="eyebrow">THE GENIE TABLE</span><h2 id="discover-heading">What are you craving?</h2></div><span class="tiny-pill">✦ Checked to your preferences</span></div>
+          <div class="section-head"><div><span class="eyebrow">YOUR MENU, YOUR WAY</span><h2 id="discover-heading">Find something good</h2></div><span class="tiny-pill">Preferences applied</span></div>
           <section class="chat-card" aria-label="Chat with Genie">
-            <div class="chat-head"><span class="genie-avatar" aria-hidden="true">g</span><div class="chat-heading"><strong>Ask Genie</strong><small>Food ideas, in your words</small></div><span id="chat-state" class="online-tag" role="status">● Ready</span></div>
-            <div id="chat-history" class="chat-history" aria-live="polite" aria-relevant="additions text"><div class="chat-bubble genie-bubble">Hi! Tell me what you’re in the mood for. I’ll check the menu and your preferences. ✨</div></div>
-            <div id="chat-activity" class="chat-activity" aria-label="Current tool activity" aria-live="polite"><span class="activity-empty">Authenticated tool activity will appear here.</span></div>
-            <div class="chat-compose"><button id="voice-btn" class="voice-button" type="button" title="Speak your order" aria-label="Speak your order">🎙</button><label class="visually-hidden" for="chat-input">Ask Genie for food ideas</label><input id="chat-input" type="text" placeholder="Ask for a dish, cuisine, or a craving…" autocomplete="off"><button id="voice-replies" class="voice-replies" type="button" title="Turn spoken replies on" aria-label="Toggle spoken replies" aria-pressed="false">🔈</button><button id="chat-send" class="button button-green" type="button">Send <span aria-hidden="true">↗</span></button></div>
+            <div class="chat-head"><span class="genie-avatar" aria-hidden="true">g</span><div class="chat-heading"><strong>Ask Genie</strong><small>Menu recommendations matched to your preferences</small></div><span id="chat-state" class="online-tag" role="status">● Ready</span></div>
+            <div id="chat-history" class="chat-history" aria-live="polite" aria-relevant="additions text"><div class="chat-bubble genie-bubble">Tell me a dish, cuisine or craving. I’ll check available menu matches.</div></div>
+            <div id="chat-activity" class="chat-activity" aria-label="Current tool activity" aria-live="polite"><span class="activity-empty">Tool activity and timings appear here while Genie works.</span></div>
+            <div class="chat-compose"><button id="voice-btn" class="voice-button" type="button" title="Speak your order" aria-label="Speak your order">🎙</button><label class="visually-hidden" for="chat-input">Ask Genie for food ideas</label><input id="chat-input" type="text" placeholder="Message Genie…" autocomplete="off"><button id="voice-replies" class="voice-replies" type="button" title="Turn spoken replies on" aria-label="Toggle spoken replies" aria-pressed="false">🔈</button><button id="chat-send" class="button button-green" type="button">Send <span aria-hidden="true">↗</span></button></div>
           </section>
 
-          <div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><label class="visually-hidden" for="query">Search food</label><input id="query" type="search" placeholder="Or search directly: “spicy paneer under ₹300”" autocomplete="off"><button id="search-btn" class="button button-green" type="button">Find food <span aria-hidden="true">↗</span></button></div>
+          <div class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><label class="visually-hidden" for="query">Search food</label><input id="query" type="search" placeholder="Search a dish or cuisine, e.g. idli or Andhra" autocomplete="off"><button id="search-btn" class="button button-green" type="button">Find food <span aria-hidden="true">↗</span></button></div>
           <div class="quick-prompts" aria-label="Suggested searches"><button type="button" data-filter="veg">Popular veg</button><button type="button" data-filter="spicy">Something spicy</button><button type="button" data-filter="budget">Under ₹300</button><button type="button" data-filter="fast">Fast delivery</button></div>
           <div id="status" class="status" role="status" aria-live="polite">Sign in to get recommendations matched to your preferences.</div>
           <div id="results" class="results" aria-live="polite" aria-label="Matching dishes"></div>
@@ -56,10 +57,10 @@
         </section>
       </div>
 
-      <aside class="cart-panel" aria-labelledby="cart-heading"><div class="cart-title"><div><span class="eyebrow">YOUR ORDER</span><h2 id="cart-heading">Basket <span id="cart-count" class="count">0</span></h2></div><button id="refresh-cart" class="icon-button" type="button" title="Refresh basket" aria-label="Refresh basket">↻</button></div><div id="cart-items" class="cart-items"><div class="empty-cart"><div class="empty-icon" aria-hidden="true">♧</div><strong>A little room for delicious</strong><span>Your picks will show up here.</span></div></div><div class="cart-total"><span>Total</span><strong id="cart-total">₹0</strong></div><button id="preview-btn" class="button button-dark checkout" type="button" disabled>Review order <span aria-hidden="true">→</span></button><div id="preview" class="preview" aria-live="polite"></div><div class="secure-note">🔒 Simulated checkout · No payment taken</div></aside>
+      <aside class="cart-panel" aria-labelledby="cart-heading"><div class="cart-title"><div><span class="eyebrow">YOUR ORDER</span><h2 id="cart-heading">Basket <span id="cart-count" class="count">0</span></h2></div><button id="refresh-cart" class="icon-button" type="button" title="Refresh basket" aria-label="Refresh basket">↻</button></div><div id="cart-items" class="cart-items"><div class="empty-cart"><div class="empty-icon" aria-hidden="true">＋</div><strong>Your basket is empty</strong><span>Add a dish to review your order.</span></div></div><div class="cart-total"><span>Total</span><strong id="cart-total">₹0</strong></div><button id="preview-btn" class="button button-dark checkout" type="button" disabled>Review order <span aria-hidden="true">→</span></button><div id="preview" class="preview" aria-live="polite"></div><div class="secure-note">Simulated checkout · No payment taken</div></aside>
     </section>
 
-    <section class="tool-log-wrap" aria-labelledby="activity-heading"><div class="tool-log-heading"><span class="eyebrow">UNDER THE HOOD</span><span class="live-dot" aria-hidden="true"></span><span id="activity-heading">Verified activity</span></div><div id="tool-log" class="tool-log" role="status" aria-live="polite">Sign in and search to see each verified backend action.</div></section>
+    <section class="tool-log-wrap" aria-labelledby="activity-heading"><div class="tool-log-heading"><span class="live-dot" aria-hidden="true"></span><span id="activity-heading">Latest action</span></div><div id="tool-log" class="tool-log" role="status" aria-live="polite">Sign in and search to see verified actions.</div></section>
   </main>
   <footer><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">g</span><span>twiggy genie<span class="brand-dot">.</span></span></a><span><small>All orders are simulated.</small></span></footer>
 
