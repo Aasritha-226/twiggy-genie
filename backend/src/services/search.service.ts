@@ -418,7 +418,10 @@ export async function searchRestaurants(
         a.eta_minutes - b.eta_minutes;
     } else {
       comparison =
-        (b.rating ?? -1) - (a.rating ?? -1);
+        (b.restaurant_rating ?? -1) - (a.restaurant_rating ?? -1)
+        || (b.rating ?? -1) - (a.rating ?? -1)
+        || a.eta_minutes - b.eta_minutes
+        || a.price - b.price;
     }
 
     return comparison ||

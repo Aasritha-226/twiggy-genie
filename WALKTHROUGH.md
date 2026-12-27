@@ -6,7 +6,7 @@ This guide follows the app from a beginner’s point of view. Twiggy Genie simul
 
 1. Install Node.js 20 or newer.
 2. Copy `backend/.env.example` to `backend/.env` and enter your own Supabase and Gemini settings. Keep this file private.
-3. Apply every SQL file in `supabase/migrations` to a dedicated Supabase project in numeric order, including migration 009. The user's connected database has all nine migrations applied. Load the supplied restaurants and dishes using `data/README.md`.
+3. Apply every SQL file in `supabase/migrations` to a dedicated Supabase project in numeric order. Migration 010 keeps a live order preview ID stable while the cart snapshot is unchanged. Load the supplied restaurants and dishes using `data/README.md`.
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Check `http://localhost:5000/api/health` if data does not load.
 
@@ -53,6 +53,8 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 All nine migrations and latest local integrations are user-verified; public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
 
 Release regression note (2026-12-27): build/unit **75/75**, seeded MCP **66/66** (all 12 tools, all four discovery shortcuts, saved-budget enforcement, and dish/cuisine search), group integration **39/39**, and mocked onboarding **9/9** passed. Authenticated visible-card browser regression passed locally for spelling variants, cuisine and all shortcuts. Production 4e51478 click sent an invalid `isTrusted` property (HTTP 400); Enter sent literal `idly` and found no substring match. The current source wraps the click callback and canonicalizes idly/idli, biriyani/biryani, dosai/dosa, and panneer/paneer. Public UI verification must be repeated after the new fix deploys.
+
+Chat ordering regression: `npm run test:browser:chat-order` uses an authenticated synthetic account. The first recommendation and preview assistant turns are mocked; catalog ranking, MCP cart updates, preview reuse, explicit text approval, replay prevention, high-value second approval, order placement, and tracking use the actual backend and seeded database. It makes no Gemini calls. Deterministic unit tests cover narrow approval phrases and verified recommendation ranking. Expiry and cart-change rejection remain covered by the existing MCP integration suite.
 
 For Supabase Auth, set **Authentication → URL Configuration → Site URL** to `https://twiggy-genie-yc4t.onrender.com` and add `https://twiggy-genie-yc4t.onrender.com/app/` under **Redirect URLs**. Keep Confirm email enabled. The email template should continue using Supabase's `{{ .ConfirmationURL }}` link; if a custom template constructs its own callback URL, use `{{ .RedirectTo }}` for the app redirect. Supabase requires the `emailRedirectTo` value to be on the allow list. [Supabase redirect URL docs](https://supabase.com/docs/guides/auth/redirect-urls), [email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
 

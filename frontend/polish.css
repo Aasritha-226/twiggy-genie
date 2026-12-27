@@ -85,6 +85,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chat-tool-row.is-running { border-color: #e8d8be; background: #fffbf3; }
 .chat-tool-row.is-success .chat-tool-status { color: #32603b; }
 .chat-tool-row.is-error .chat-tool-status { color: #a04034; }
+.chat-tool-row.is-blocked .chat-tool-status { color: #936524; }
 .chat-compose { display: flex; min-height: 69px; align-items: center; gap: 9px; padding: 12px 14px; }
 .chat-compose input { flex: 1 1 auto; min-width: 0; height: 43px; border: 1px solid #e2e6dc; border-radius: 11px; padding: 0 13px; font-size: 13px; }
 .chat-bubble code { border-radius: 4px; padding: 1px 4px; background: #edf1e8; font: .92em ui-monospace, monospace; }

@@ -3,7 +3,8 @@ const pendingToolRows = new Map();
 function renderSafeMarkdown(node, source) {
   // Escape every source character before adding a deliberately small set of
   // formatting tags. Raw HTML and link destinations are never interpreted.
-  const escaped = String(source).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  const normalized = String(source).replace(/\\r?\\n/g, "\n");
+  const escaped = normalized.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   node.innerHTML = escaped
     .replace(/^### (.+)$/gm, "<strong>$1</strong>")
     .replace(/^## (.+)$/gm, "<strong>$1</strong>")
@@ -49,10 +50,10 @@ function completeToolActivity(execution) {
   const row = queue.shift() || addToolActivity(execution.tool_name, execution.status);
   if (queue.length) pendingToolRows.set(execution.tool_name, queue);
   else pendingToolRows.delete(execution.tool_name);
-  const status = execution.status === "success" ? "success" : "error";
-  row.classList.remove("is-running", "is-success", "is-error");
+  const status = execution.status === "success" ? "success" : execution.status === "blocked" ? "blocked" : "error";
+  row.classList.remove("is-running", "is-success", "is-error", "is-blocked");
   row.classList.add(`is-${status}`);
-  row.querySelector(".chat-tool-status").textContent = status === "success" ? "Complete" : "Failed";
+  row.querySelector(".chat-tool-status").textContent = status === "success" ? "Complete" : status === "blocked" ? "Blocked" : "Failed";
   row.querySelector(".chat-tool-duration").textContent = `${Number(execution.duration_ms) || 0} ms`;
   event(`${execution.tool_name} · ${status} · ${Number(execution.duration_ms) || 0} ms`, status === "success");
   if (status === "success" && ["add_to_cart", "update_cart_item", "remove_cart_item", "clear_cart"].includes(execution.tool_name)) void refreshCart();
@@ -79,7 +80,7 @@ async function sendChat() {
     const response = await fetch(apiBase + "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}`, "X-Genie-Conversation-Id": state.conversationId },
-      body: JSON.stringify({ messages: state.chatMessages }),
+      body: JSON.stringify({ messages: state.chatMessages, recommendations: state.chatRecommendations }),
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
@@ -110,8 +111,22 @@ async function sendChat() {
           $("chat-state").textContent = `● Using ${name.replaceAll("_", " ")}`;
         } else if (kind === "mcp-execution") {
           completeToolActivity(part);
+          if (part.tool_name === "search_restaurants" && part.status === "success" && !part.context_replay) {
+            const ids = (part.result?.results || []).map(item => item.dish_id).filter(id => /^D\d{4}$/.test(id));
+            if (ids.length) state.chatRecommendations = [{ arguments: part.arguments || {}, dish_ids: ids }];
+          }
         } else if (kind === "evaluation-metrics") {
           window.genieLastChatMetrics = part;
+        } else if (kind === "order-approval") {
+          if (["placed", "already_placed"].includes(part.status) && typeof part.order_id === "string") {
+            void refreshCart();
+            const action = document.createElement("button");
+            action.type = "button";
+            action.className = "button button-outline chat-track-order";
+            action.textContent = "Track this order";
+            action.onclick = () => window.track(part.order_id);
+            answer.appendChild(action);
+          }
         }
       }
     }

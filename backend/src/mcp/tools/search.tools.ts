@@ -180,7 +180,9 @@ export function registerSearchTools(
                 "Find available dishes and restaurants " +
                 "in the customer's delivery city. " +
                 "Filter by cuisine, price, diet, allergens, " +
-                "rating, spice level and delivery ETA. " +
+                "rating, spice level and delivery ETA. Rating sorting " +
+                "prioritizes restaurant rating, then dish rating, ETA " +
+                "and price from current catalog data. " +
                 "Saved dietary restrictions and allergies " +
                 "cannot be overridden. Returns dish IDs " +
                 "and restaurant IDs for ordering.",

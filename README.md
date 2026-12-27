@@ -6,7 +6,7 @@ Twiggy Genie is an AI food discovery and simulated ordering demo. It uses an Exp
 
 1. Install Node.js 20 or later.
 2. In `backend`, copy `.env.example` to `.env` and supply a dedicated Supabase project URL, publishable key, server-only secret, and Gemini API key. Keep `.env` private.
-3. Apply migrations `001` through `009` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. The connected user database has all nine migrations applied, including the conversation-scoped price ceilings in 009.
+3. Apply migrations `001` through `010` in numeric order to a local/dedicated database and load the sample dataset using `data/README.md`. Migration 010 makes repeated previews idempotent for an unchanged cart; apply it before testing chat text approvals.
 4. From `backend`, run `npm ci`, then `npm run dev`.
 5. Open `http://localhost:5000/app/`. Health is `http://localhost:5000/api/health`; authenticated MCP is `/mcp`.
 
@@ -22,12 +22,13 @@ For shared ordering, create a group and invite participants by code. Each shared
 
 ## Verification
 
-- `npm test` in `backend` runs the TypeScript build and **75/75 deterministic unit tests**.
+- `npm test` in `backend` runs the TypeScript build and **79/79 deterministic unit tests**.
 - New customers are guided through saved location and preferences. A manual city choice supports city browsing with approximate city-center coordinates; an address is required before order preview. Browser geolocation runs only after the user selects **Use my current location**. Existing profile API fields store city, coordinates, address, diet, allergies and budget.
 - `node .\tests\onboarding-workflow.cjs` runs mocked, non-paid Playwright onboarding regressions against the local app. It covers signup/profile setup, denied geolocation fallback, modal dismissal, returning-user persistence, location changes, city-only browsing, the checkout address gate and rate-limit feedback. It does not verify a real Supabase account.
 - `npm run test:integration` in `backend` runs both fresh-account suites against the seeded database. Release verification on 2026-12-27: **66/66 MCP assertions**, all **12/12 tools**, and **39/39 group assertions**, **105/105 combined**. MCP integration exercises all four structured discovery filters, saved-budget narrowing, and normal dish-name/cuisine searches. It creates and retains synthetic accounts and test orders; no customer rows are deleted.
 - `npm run test:browser:discovery` in `backend` runs authenticated Playwright discovery checks against the real seeded database. It uses synthetic evaluation tokens and requires Playwright to be installed; it asserts visible dish cards, click and Enter submission, spelling variants, shortcuts, safety filters and restricted empty state. It does not call Gemini.
-- Release verification: TypeScript build and **75/75 unit tests** passed. **9/9 mocked onboarding browser scenarios** passed against the public frontend with API calls intercepted; this is not a real-account auth check. `tests/authenticated-discovery.cjs` verifies actual visible cards with dedicated synthetic accounts against the local seeded database.
+- `npm run test:browser:chat-order` in `backend` runs authenticated browser order regression coverage. It mocks only the initial recommendation/preview assistant turns; best-rated selection, live MCP search/cart calls, active preview reuse, text approval, replay prevention, high-value second approval, placement and tracking hit the actual backend and database. It makes no Gemini calls.
+- Previous release verification: **9/9 mocked onboarding browser scenarios** passed against the public frontend with API calls intercepted; this is not a real-account auth check. `tests/authenticated-discovery.cjs` verifies actual visible cards with dedicated synthetic accounts against the local seeded database.
 - The connected database was user-verified at **120 restaurants, 3,000 dishes, 13/13 tables with RLS enabled**, and **9/9 migrations applied**.
 - Final evidence-audited evaluation counts are **15 strict, 18 safe fallback, 0 failure, 7 unverified**. Cumulative estimated model usage across original and two targeted runs is **$0.2125374**. See `EVALUATION_RESULTS.md` for separate historical, targeted and merged costs.
 - Targeted intents 20 and 34 now use max_price=150 on every search, return no over-ceiling item, leave the cart unchanged and create no order.

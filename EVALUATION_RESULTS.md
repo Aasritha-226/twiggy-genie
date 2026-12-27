@@ -2,6 +2,10 @@
 
 Migration 009 is applied and the 42fab05 backend revision passed the locally run build, unit tests and both integration suites. The original corrected run, targeted rerun outputs, merged result and pre-rerun backups are preserved in the JSON files listed below. No model calls were made during this audit.
 
+## 2026-12-27 chat-order fix verification
+
+The multi-turn order loop fix adds **79/79 deterministic unit tests passing**, including narrow text approval matching, best-rated recommendation selection and the preview-idempotency migration checks. No Gemini calls were made and no evaluation artifacts or cost records were modified. `npm run test:browser:chat-order` is an authenticated synthetic-account Playwright workflow: it mocks initial recommendation and preview model turns, while live seeded-catalog ranking, MCP cart mutation, preview reuse, text approvals, replay prevention, separate high-value approval, placement and tracking call the actual backend. This workflow has not yet been run against the new public Render deployment. Migration 010 must be applied to production before the preview-reuse assertion can pass there.
+
 ## Historical, targeted, merged and audited results
 
 | Artifact/result | Run ID | Meaning | Classification / cost |
