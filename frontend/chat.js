@@ -18,7 +18,11 @@ $("chat-activity-panel")?.addEventListener("toggle", event => {
 function renderSafeMarkdown(node, source) {
   // Escape every source character before adding a deliberately small set of
   // formatting tags. Raw HTML and link destinations are never interpreted.
-  const normalized = String(source).replace(/\\r\\n|\\n/g, "\n");
+  const normalized = String(source)
+    .replace(/\\r\\n/g, "\n")
+    .replace(/\\n|\\r/g, "\n")
+    .replace(/\\([0-9]+)\\\./g, "$1.")
+    .replace(/\\([\\`*_{}\[\]()#+.!>-])/g, "$1");
   const escaped = normalized.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   node.innerHTML = escaped
     .replace(/^### (.+)$/gm, "<strong>$1</strong>")
@@ -128,7 +132,11 @@ async function sendChat() {
         if (!kind || !raw) continue;
         let part;
         try { part = JSON.parse(raw); } catch { continue; }
-        if (kind === "text-delta") {
+        if (kind === "text-replace") {
+          answerText = part.text ?? "";
+          renderSafeMarkdown(answer, answerText);
+          $("chat-history").scrollTop = $("chat-history").scrollHeight;
+        } else if (kind === "text-delta") {
           answerText += part.text ?? part.delta ?? "";
           renderSafeMarkdown(answer, answerText);
           $("chat-history").scrollTop = $("chat-history").scrollHeight;

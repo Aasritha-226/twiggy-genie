@@ -13,6 +13,7 @@ import { buildEmptyTurnResponse } from "../utils/chat-response.js";
 import { normalizeChatSearchArguments, stableSearchKey } from "../utils/chat-search.js";
 import { approveGenieOrder } from "../agent/approval.service.js";
 import { assistantRequestedOrderApproval, assistantRequestedSeparateApproval, chooseBestRatedRecommendation, isBestRatedSelection, isExplicitOrderApproval } from "../utils/order-approval-intent.js";
+import { createSingleFlightCallCache, mcpErrorDetails, needsRecommendationClarification, stableToolCallKey } from "../utils/chat-quality.js";
 
 const router = Router();
 const MAX_MODEL_STEPS = 6;
@@ -91,13 +92,14 @@ router.post("/", requireAuth, limiter, async (req, res) => {
   let placedOrderId: string | undefined;
   let lastSearchResults: Array<{ dish_name: string; restaurant_name: string; price: number; eta_minutes: number }> = [];
   let lastAddedDish: { dish_name: string; restaurant_name: string; price: number } | undefined;
-  let lastPreview: { items: Array<{ dish_name: string; quantity: number }>; total_amount: number } | undefined;
+  let lastPreview: { items: Array<{ dish_name: string; quantity: number }>; total_amount: number; restaurant_name?: string; delivery_address?: string; estimated_delivery_minutes?: number } | undefined;
   let modelSteps = 0;
   let modelToolCalls = 0;
   let lastFinishReason: string | undefined;
   let timedOut = false;
   const stepFinishReasons: string[] = [];
   const searchCache = new Map<string, { isError?: boolean; structuredContent?: unknown; content: unknown[] }>();
+  const addCallCache = createSingleFlightCallCache<{ isError?: boolean; structuredContent?: unknown; content: unknown[] }>();
   const startedAt = Date.now();
   try {
     const latestUserMessage = [...parsed.data.messages].reverse().find(message => message.role === "user")?.content;
@@ -237,6 +239,20 @@ router.post("/", requireAuth, limiter, async (req, res) => {
         }
       }
     }
+    const latestRecommendation = parsed.data.recommendations?.at(-1);
+    if (!parsed.data.active_confirmation_id && latestUserMessage && latestRecommendation &&
+        needsRecommendationClarification({ userText: latestUserMessage, assistantText: latestAssistantMessage, recommendationCount: latestRecommendation.dish_ids.length }) &&
+        !assistantRequestedOrderApproval(latestAssistantMessage) && !assistantRequestedSeparateApproval(latestAssistantMessage)) {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Accel-Buffering", "no");
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Connection", "keep-alive");
+      res.flushHeaders();
+      res.write(`event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: "Which dish would you like me to add? Please tell me the name of the one you prefer." })}\n\n`);
+      res.write(`event: evaluation-metrics\ndata: ${JSON.stringify({ usage: { inputTokens: 0, outputTokens: 0 }, tool_calls: 0, latency_ms: Date.now() - startedAt })}\n\n`);
+      res.end();
+      return;
+    }
     client = await createGenieMcpClient(token, conversationId);
     const remoteTools = (await client.listTools()).tools;
     const tools = Object.fromEntries(remoteTools.map((remote) => [remote.name, {
@@ -245,6 +261,8 @@ router.post("/", requireAuth, limiter, async (req, res) => {
       execute: async (input: Record<string, unknown>) => {
         const effectiveInput = remote.name === "search_restaurants"
           ? normalizeChatSearchArguments(input, latestUserMessage ?? "")
+          : remote.name === "add_to_cart"
+            ? { ...input, quantity: typeof input.quantity === "number" ? input.quantity : 1 }
           : input;
         const cacheKey = remote.name === "search_restaurants" ? stableSearchKey(effectiveInput) : undefined;
         const cached = cacheKey ? searchCache.get(cacheKey) : undefined;
@@ -263,16 +281,30 @@ router.post("/", requireAuth, limiter, async (req, res) => {
           }
           return cached.structuredContent ?? cached.content;
         }
+        const addKey = remote.name === "add_to_cart" ? stableToolCallKey(remote.name, effectiveInput) : undefined;
+        const priorAdd = !!addKey && addCallCache.has(addKey);
+        if (priorAdd && addKey) {
+          const replayStartedAt = Date.now();
+          if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: effectiveInput })}\n\n`);
+          const result = await addCallCache.getOrStart(addKey, () => client!.callTool({ name: remote.name, arguments: effectiveInput }));
+          const error = result.isError === true ? mcpErrorDetails(result) : {};
+          if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-execution\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: effectiveInput, status: result.isError === true ? "error" : "success", ...(result.isError === true ? { error_code: error.code ?? "MCP_TOOL_ERROR", ...(error.message ? { error: error.message } : {}) } : { result: result.structuredContent ?? result.content }), duration_ms: Date.now() - replayStartedAt, context_replay: true })}\n\n`);
+          return result.structuredContent ?? result.content;
+        }
         executedToolCalls += 1;
         const toolStartedAt = Date.now();
         if (!res.writableEnded && !res.destroyed) res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: effectiveInput })}\n\n`);
         try {
-          const result = await client!.callTool({ name: remote.name, arguments: effectiveInput });
+          const call = addKey
+            ? addCallCache.getOrStart(addKey, () => client!.callTool({ name: remote.name, arguments: effectiveInput }))
+            : client!.callTool({ name: remote.name, arguments: effectiveInput });
+          const result = await call;
+          const toolError = result.isError === true ? mcpErrorDetails(result) : {};
           const execution = {
             tool_name: remote.name,
             arguments: effectiveInput,
             status: result.isError === true ? "error" : "success",
-            ...(result.isError === true ? { error_code: (result.structuredContent as { code?: string } | undefined)?.code ?? "MCP_TOOL_ERROR" } : {}),
+            ...(result.isError === true ? { error_code: toolError.code ?? "MCP_TOOL_ERROR", ...(toolError.message ? { error: toolError.message } : {}) } : {}),
             result: result.structuredContent ?? result.content,
             duration_ms: Date.now() - toolStartedAt,
           };
@@ -289,8 +321,8 @@ router.post("/", requireAuth, limiter, async (req, res) => {
             if (item) lastAddedDish = { dish_name: item.dish_name, restaurant_name: item.restaurant_name ?? "the selected restaurant", price: item.unit_price };
           }
           if (remote.name === "preview_order" && !result.isError) {
-            const preview = result.structuredContent as { items?: Array<{ dish_name: string; quantity: number }>; total_amount?: number } | undefined;
-            if (Array.isArray(preview?.items) && typeof preview.total_amount === "number") lastPreview = { items: preview.items, total_amount: preview.total_amount };
+            const preview = result.structuredContent as { items?: Array<{ dish_name: string; quantity: number }>; total_amount?: number; restaurant?: { name?: string }; delivery_address?: string; estimated_delivery_minutes?: number } | undefined;
+            if (Array.isArray(preview?.items) && typeof preview.total_amount === "number") lastPreview = { items: preview.items, total_amount: preview.total_amount, ...(preview.restaurant?.name ? { restaurant_name: preview.restaurant.name } : {}), ...(preview.delivery_address ? { delivery_address: preview.delivery_address } : {}), ...(preview.estimated_delivery_minutes ? { estimated_delivery_minutes: preview.estimated_delivery_minutes } : {}) };
           }
           if (remote.name === "place_order" && result.isError !== true) {
             placeOrderSucceeded = true;
@@ -305,7 +337,6 @@ router.post("/", requireAuth, limiter, async (req, res) => {
         }
       },
     }]));
-    const latestRecommendation = parsed.data.recommendations?.at(-1);
     if (latestUserMessage && isBestRatedSelection(latestUserMessage) && latestRecommendation?.dish_ids.length) {
       res.setHeader("Cache-Control", "no-store");
       res.setHeader("X-Accel-Buffering", "no");
@@ -340,7 +371,8 @@ router.post("/", requireAuth, limiter, async (req, res) => {
           const addStarted = Date.now();
           res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: "add_to_cart", arguments: addArguments })}\n\n`);
           const added = await client.callTool({ name: "add_to_cart", arguments: addArguments });
-          res.write(`event: mcp-execution\ndata: ${JSON.stringify({ tool_name: "add_to_cart", arguments: addArguments, status: added.isError === true ? "error" : "success", ...(added.isError === true ? { error_code: (added.structuredContent as { code?: string } | undefined)?.code ?? "CART_ADD_FAILED" } : { result: added.structuredContent ?? added.content }), duration_ms: Date.now() - addStarted })}\n\n`);
+          const addError = added.isError === true ? mcpErrorDetails(added) : {};
+          res.write(`event: mcp-execution\ndata: ${JSON.stringify({ tool_name: "add_to_cart", arguments: addArguments, status: added.isError === true ? "error" : "success", ...(added.isError === true ? { error_code: addError.code ?? "CART_ADD_FAILED", ...(addError.message ? { error: addError.message } : {}) } : { result: added.structuredContent ?? added.content }), duration_ms: Date.now() - addStarted })}\n\n`);
           const text = added.isError === true
             ? "I couldn't add that recommendation because a current basket or safety restriction blocked it. I left the basket unchanged."
             : `I selected ${dish.dish_name} at ${dish.restaurant_name} (restaurant rating ${dish.restaurant_rating ?? "not listed"}/5, ₹${dish.price}, about ${dish.eta_minutes} minutes) and added it to your basket.`;
@@ -386,7 +418,10 @@ router.post("/", requireAuth, limiter, async (req, res) => {
       res.write(`event: ${part.type}\ndata: ${JSON.stringify(part)}\n\n`);
     }
     const emptyTurnResponse = buildEmptyTurnResponse({ assistantText, hadSearch, everySearchWasEmpty, placeOrderSucceeded, placedOrderId, searchResults: lastSearchResults, addedDish: lastAddedDish, preview: lastPreview });
-    if (emptyTurnResponse) res.write(`event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: emptyTurnResponse })}\n\n`);
+    if (emptyTurnResponse) {
+      const eventName = assistantText.trim() ? "text-replace" : "text-delta";
+      res.write(`event: ${eventName}\ndata: ${JSON.stringify({ type: eventName, text: emptyTurnResponse })}\n\n`);
+    }
     const usage = await result.totalUsage;
     const stepLimitReached = modelSteps >= MAX_MODEL_STEPS && lastFinishReason === "tool-calls";
     if (stepLimitReached || timedOut) console.warn(JSON.stringify({ event: "genie_model_turn_incomplete", model_steps: modelSteps, model_tool_calls: modelToolCalls, finish_reason: lastFinishReason, step_finish_reasons: stepFinishReasons, mcp_calls: executedToolCalls, timed_out: timedOut }));
@@ -399,7 +434,10 @@ router.post("/", requireAuth, limiter, async (req, res) => {
     if (!res.headersSent) res.status(503).json({ error: "Genie is temporarily unavailable", code: "CHAT_UNAVAILABLE" });
     else {
       const fallback = buildEmptyTurnResponse({ assistantText, hadSearch, everySearchWasEmpty, placeOrderSucceeded, placedOrderId, searchResults: lastSearchResults, addedDish: lastAddedDish, preview: lastPreview });
-      if (fallback && !res.destroyed) res.write(`event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: fallback })}\n\n`);
+      if (fallback && !res.destroyed) {
+        const eventName = assistantText.trim() ? "text-replace" : "text-delta";
+        res.write(`event: ${eventName}\ndata: ${JSON.stringify({ type: eventName, text: fallback })}\n\n`);
+      }
       if (!res.destroyed) res.write(`event: evaluation-metrics\ndata: ${JSON.stringify({ usage: null, usage_unavailable: true, tool_calls: executedToolCalls, mcp_calls: executedToolCalls, model_tool_calls: modelToolCalls, model_steps: modelSteps, finish_reason: lastFinishReason, step_finish_reasons: stepFinishReasons, step_limit_reached: modelSteps >= MAX_MODEL_STEPS && lastFinishReason === "tool-calls", timed_out: timedOut, latency_ms: Date.now() - startedAt })}\n\n`);
       res.end();
     }

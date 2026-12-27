@@ -1,5 +1,9 @@
 # Twiggy Genie walkthrough
 
+## Chat quality regression evidence — 2026-12-27
+
+The latest local chat-quality patch passed the backend TypeScript build and **90/90** unit tests. `tests/chat-rendering-regression.cjs` passed a mocked SSE browser flow for partial-preview replacement, escaped Markdown/newlines/numbering and XSS-safe rendering. The unit tests cover single-flight identical cart calls, extraction of safe MCP cart error details, bare-yes ambiguity and preview-grounded fallback. No Gemini calls were made. The browser runner could not reach a local backend on port 5000, so route-level clarification and real MCP execution remain unverified end to end. Available logs do not identify the original cart rejection: chat exposed only generic `MCP_TOOL_ERROR` although the cart tool returned its safe reason in MCP text content. The code now extracts the underlying safe code/message for future calls. This patch has not yet been deployed or publicly verified.
+
 This guide follows the app from a beginner’s point of view. Twiggy Genie simulates ordering; it does not charge money or deliver food.
 
 ## Start the app

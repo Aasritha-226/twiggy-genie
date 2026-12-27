@@ -1,5 +1,9 @@
 # Twiggy Genie official evaluation checklist
 
+## Chat quality regression update — 2026-12-27
+
+Focused deterministic fixes are implemented locally for duplicate cart tool calls, hidden MCP cart error details, truncated preview text, escaped Markdown/newlines/numbering, and ambiguous bare affirmatives after multiple unselected recommendations. Backend build and unit suite: **90/90 passed**. A deterministic browser SSE mock passed replacement/rendering/XSS checks. No Gemini calls were made. The local API process could not be reached from the browser-test runner on port 5000, so the new route-level clarification and MCP replay behavior are not claimed as end-to-end verified. The current Render deployment has not yet been checked or updated for these changes.
+
 Updated 2026-12-27 after successful production deployment of **f0aa256**. Cache-busted Render health, HTML, JavaScript and CSS checks passed, and the authenticated Basket budget regression passed against the public app/API on desktop and mobile. Existing tracking and seven-viewport production evidence remains accepted without rerun. No Gemini calls were made. The live Gemini allowance remains unreconciled (previous estimate approximately **$0.2863 of $0.30**, with one stale-deployment request unlogged); no new model request was made.
 
 Final contract audit on 2026-12-27: public health is healthy with the database connected (120 restaurants, 3,000 dishes); the current `/app/` includes the Basket budget notice. A fresh synthetic evaluation session connected to production using the official MCP SDK and listed **12/12 tools**. No Gemini calls were made. The external brief itself is not checked into this repository, so the M/G names below reflect the documented contract, not a verbatim external-brief transcription.
@@ -18,7 +22,7 @@ An additional read-only authenticated production search returned 30 dishes and *
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Partial | Unit/integration coverage and selected production search/order cases passed; public combined restriction search returned 30 dishes with 0 violations | Explicit closed-restaurant negative test and full public injection/guardrail run |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
-| Engineering | 10 | Complete publicly | TypeScript build and 86/86 unit tests pass; 105/105 integration assertions pass; f81f41f tracking/seven-viewport production evidence is accepted; f0aa256 public health/assets and authenticated Basket desktop/mobile regression pass | None for tested build, deployment, and UI flows |
+| Engineering | 10 | Complete publicly | Prior evidence: TypeScript build and 86/86 unit tests, 105/105 integration assertions; f81f41f tracking/seven-viewport production evidence; f0aa256 public health/assets and authenticated Basket desktop/mobile regression. Current local suite: 90/90 unit tests pass; latest chat-quality patch is not deployed | Public verification of the latest local chat-quality patch |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
 
 ### Official checklist counts

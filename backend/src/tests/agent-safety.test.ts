@@ -64,7 +64,7 @@ test("a completed preview gets an explicit approval fallback and never implies p
     everySearchWasEmpty: false,
     preview: { items: [{ dish_name: "Chettinad Chicken", quantity: 1 }], total_amount: 184 },
   });
-  assert.match(response ?? "", /prepared an order preview/i);
+  assert.match(response ?? "", /order preview/i);
   assert.match(response ?? "", /explicitly confirm/);
   assert.match(response ?? "", /No order has been placed yet/);
 });

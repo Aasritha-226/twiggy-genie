@@ -98,8 +98,11 @@ async function main() {
       } else if (mockedChatCalls === 2) {
         body += frame("mcp-start", { tool_name: "search_restaurants", arguments: {} });
         body += frame("mcp-execution", { tool_name: "search_restaurants", status: "error", error_code: "MOCK_SEARCH_ERROR", error: "Mock search failed safely", duration_ms: 7 });
+      } else if (mockedChatCalls === 3) {
+        body += frame("text-delta", { type: "text-delta", text: "Here is your" });
+        body += frame("text-replace", { type: "text-replace", text: "Your order preview: 1 × Chicken 65. Total ₹184. Please confirm this preview. No order has been placed yet." });
       }
-      body += frame("text-delta", { type: "text-delta", text: "**Browser check** first\\nsecond <img src=x onerror=window.__viewportInjected=true>" });
+      body += frame("text-delta", { type: "text-delta", text: "**Browser check** first\\nsecond\\n\\1\\. numbered \\*safe\\* <img src=x onerror=window.__viewportInjected=true>" });
       await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body });
     });
     await page.locator("#chat-input").fill("mocked send button check");
@@ -107,6 +110,9 @@ async function main() {
     const markdownResponse = page.locator(".chat-bubble.genie-bubble").last();
     await markdownResponse.locator("strong").filter({ hasText: "Browser check" }).waitFor();
     assert.match(await markdownResponse.innerText(), /first\nsecond/);
+    assert.match(await markdownResponse.innerText(), /numbered safe/);
+    assert.doesNotMatch(await markdownResponse.innerText(), /\\n|\\1\\\./);
+    assert.equal(await markdownResponse.locator("em").innerText(), "safe", "escaped emphasis should render without visible backslashes");
     assert.equal(await markdownResponse.locator("img").count(), 0, "streamed HTML must remain inert");
     assert.equal(await page.evaluate(() => window.__viewportInjected === true), false, "streamed HTML must not execute event handlers");
     const activityPanel = page.locator("#chat-activity-panel");
@@ -132,6 +138,10 @@ async function main() {
     await page.locator("#voice-btn").click();
     await page.getByText("mock voice input check", { exact: true }).waitFor();
     assert.equal(await page.locator(".chat-bubble.user-bubble").count(), 3, "voice input should submit through the chat flow");
+    const replacedResponse = page.locator(".chat-bubble.genie-bubble").last();
+    await replacedResponse.getByText("Your order preview", { exact: false }).waitFor();
+    assert.doesNotMatch(await replacedResponse.innerText(), /Here is your/, "grounded replacement must remove streamed fragment instead of appending to it");
+    assert.match(await replacedResponse.innerText(), /Chicken 65.*₹184.*confirm.*No order has been placed yet/s);
     await page.waitForFunction(() => window.__viewportSpoken?.some(text => text.includes("Browser check")));
     await page.locator("#voice-replies").click();
     assert.equal(await page.locator("#voice-replies").getAttribute("aria-pressed"), "false", "spoken reply control should toggle off");

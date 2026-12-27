@@ -6,16 +6,34 @@ export interface EmptyTurnContext {
   placedOrderId?: string;
   searchResults?: Array<{ dish_name: string; restaurant_name: string; price: number; eta_minutes: number }>;
   addedDish?: { dish_name: string; restaurant_name: string; price: number };
-  preview?: { items: Array<{ dish_name: string; quantity: number }>; total_amount: number };
+  preview?: {
+    items: Array<{ dish_name: string; quantity: number }>;
+    total_amount: number;
+    restaurant_name?: string;
+    delivery_address?: string;
+    estimated_delivery_minutes?: number;
+  };
+}
+
+export function assistantTextIsIncomplete(value: string): boolean {
+  const text = value.trim();
+  if (!text) return true;
+  if (text.length < 24) return true;
+  return /\b(?:here is your|here(?:'|’)s your|your|the|a|an|is|are|to|for|with|and|or|order preview)\s*$/i.test(text)
+    || /(?:\\n|\\r|\\\d+[.)])\s*$/.test(text);
 }
 
 export function buildEmptyTurnResponse(context: EmptyTurnContext): string | null {
-  if (context.assistantText.trim()) return null;
+  const needsGroundedCompletion = !!context.preview && assistantTextIsIncomplete(context.assistantText);
+  if (context.assistantText.trim() && !needsGroundedCompletion) return null;
   if (context.placedOrderId) return `Your simulated order was placed successfully. Order ID: ${context.placedOrderId}.`;
   if (context.placeOrderSucceeded) return "Your simulated order placement completed, but I could not retrieve its order ID. Please check your order tracking.";
   if (context.preview) {
     const items = context.preview.items.map(item => `${item.quantity} x ${item.dish_name}`).join(", ");
-    return `I prepared an order preview for ${items}, total Rs ${context.preview.total_amount}. Please explicitly confirm this preview to place the order. No order has been placed yet.`;
+    const restaurant = context.preview.restaurant_name ? ` from ${context.preview.restaurant_name}` : "";
+    const address = context.preview.delivery_address ? ` to ${context.preview.delivery_address}` : "";
+    const eta = context.preview.estimated_delivery_minutes ? `, estimated at about ${context.preview.estimated_delivery_minutes} minutes` : "";
+    return `Your order preview${restaurant}: ${items}${address}${eta}. Total Rs ${context.preview.total_amount}. Please explicitly confirm this preview to place the simulated order. No order has been placed yet.`;
   }
   if (context.addedDish) {
     const dish = context.addedDish;
