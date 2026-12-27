@@ -50,9 +50,21 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-All ten migrations are applied in production Supabase. The public Render service is live; root, health, app and authenticated 12-tool MCP smoke checks pass. The latest local source still needs to roll out before its authenticated chat-order browser regression can be repeated publicly. The service exposes `/app/`, `/api/health` and `/mcp`.
+All ten migrations are applied in production Supabase. Render deployment 4020a1e is live; root, health and app return HTTP 200, the evaluation-token endpoint authenticates synthetic accounts, and authenticated MCP exposes all 12 tools. Public authenticated browser regressions verified discovery and chat ordering, including normal/high-value approval, replay protection, expiry, tracking and cancellation. The service exposes `/app/`, `/api/health` and `/mcp`.
 
-Release regression note (2026-12-27): build/unit **79/79**, seeded MCP **66/66** (all 12 tools, shortcuts, saved-budget enforcement and dish/cuisine search), group integration **39/39**, mocked onboarding **9/9**, authenticated discovery browser and authenticated chat-order browser passed locally. The chat test mocks initial assistant turns but uses live MCP/order APIs and verifies the exact reported sequence, preview expiry stability, repeat approval, high-value second approval, stale/expired preview rejection, cart sync, tracking, Markdown/XSS safety and signed-in welcome. Public health/app and authenticated MCP pass; the latest source's public chat UI flow remains to be verified after deployment.
+## Competition submission details
+
+Public app: https://twiggy-genie-yc4t.onrender.com/app/  
+Authenticated MCP: https://twiggy-genie-yc4t.onrender.com/mcp  
+Source: https://github.com/Aasritha-226/twiggy-genie
+
+**Submission description (under 600 characters):**
+
+> Twiggy Genie is an AI food discovery and simulated ordering demo. It applies saved location, dietary, allergy and budget preferences to Indian food searches, including common spelling variants and quick filters. Genie uses 12 authenticated MCP tools to help customers build a cart, review an order, give explicit approval (with a separate step above ₹2,000), and track or cancel simulated orders. Built with TypeScript, Express, Supabase and Gemini. No payment is taken and no real delivery is arranged.
+
+Verified production flows and the five partially complete rubric areas are listed in `PROGRESS.md`; real email confirmation links, seven evaluation scenarios, and voice/time/weather device checks remain unverified.
+
+Release regression note (2026-12-27): build/unit **79/79**, seeded MCP **66/66** (all 12 tools, shortcuts, saved-budget enforcement and dish/cuisine search), group integration **39/39**, mocked onboarding **9/9**, and authenticated discovery/chat-order browser suites passed. The chat test mocks initial assistant turns but uses live MCP/order APIs and verifies the reported sequence, preview expiry stability, repeat approval, high-value second approval, stale/expired preview rejection, cart sync, tracking, cancellation, Markdown/XSS safety and signed-in welcome. Public checks against Render deployment 4020a1e passed; browser console/page/network errors: **0**.
 
 Chat ordering regression: `npm run test:browser:chat-order` uses synthetic authenticated accounts. It mocks only initial assistant turns; catalog ranking, MCP cart updates, exact preview ID and expiry reuse, text approval, replay prevention, expired/stale preview rejection, separate high-value approval, placement and tracking use the actual backend and seeded database. It makes no Gemini calls. The latest local run passed.
 

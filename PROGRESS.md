@@ -1,36 +1,37 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-27. Commits c6df3d2 and 6d7ac1f are pushed. Build and 79/79 unit tests passed; live seeded integrations passed 66/66 MCP and 39/39 group assertions. Authenticated browser tests passed for Find food, all four shortcuts, exact normal/high-value chat approval, repeated confirmation, expiry, cart changes, safe Markdown, signed-in welcome and tracking. Migration 010 is applied in production. Public root, health, app and authenticated 12-tool MCP checks pass; Render still serves the pre-release chat bundle, so the latest chat-order fix and public authenticated browser regression remain blocked on deployment. No Gemini calls were made.
+Updated 2026-12-27. Commits c6df3d2, 6d7ac1f and 4020a1e are pushed; Render serves the 4020a1e bundle. Build and 79/79 unit tests passed; seeded integrations passed 66/66 MCP and 39/39 group assertions. Authenticated public browser tests passed for 11 Find food queries, all four shortcuts, exact normal/high-value chat approval, repeated confirmation, expiry, cart changes, tracking and cancellation. Both browser suites recorded zero console, page or network errors. Public health and app returned HTTP 200, evaluation-token authentication passed, and authenticated MCP discovered all 12 tools. Initial model turns were mocked; no Gemini calls were made.
 
 ## Eight-area rubric (130 available points)
 
 | Area | Points | Status | Evidence | Remaining work |
 |---|---:|---|---|---|
 | Auth and data model | 10 | Partial | 9/9 mocked onboarding scenarios passed; synthetic account auth and profile flows passed in local integration; prior database evidence is 13/13 RLS tables | Production confirmation link and authenticated remote browser check |
-| Commerce API | 15 | Complete locally | 105/105 combined synthetic MCP/group assertions passed, including explicit approvals, expiry, tracking, cancellation and participant restrictions | Verify current build after deploy |
-| MCP server | 20 | Complete | All 12 tools discovered/exercised; 66/66 synthetic MCP assertions passed; public authenticated MCP listed all tools and returned 8 safe search results | Recheck after current Render deploy |
+| Commerce API | 15 | Complete publicly | Public authenticated browser verified normal and ₹2,002 placement, separate approval, repeated-confirmation safety, expiry and changed-cart rejection, tracking and cancellation; local integration also covers participant restrictions | None for tested order flows |
+| MCP server | 20 | Complete publicly | All 12 tools discovered/exercised; 66/66 synthetic MCP assertions passed; authenticated public MCP listed all tools | None for tool discovery and bounded smoke |
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
-| Engineering | 10 | Partial | TypeScript build and 79/79 unit tests passed; 105/105 integration assertions passed; authenticated local browser regressions rendered real catalog cards and verified the order confirmation sequence | Deploy the pushed fix and repeat public authenticated browser regression |
+| Engineering | 10 | Partial | TypeScript build and 79/79 unit tests passed; 105/105 integration assertions passed; authenticated public browser regressions rendered real catalog cards and completed order flows with zero browser errors | Remaining submission checklist items and device-specific checks |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
 
 ### Official checklist counts
 
-- Publicly verified areas: **1/8** (MCP discovery and read-only search verified; current frontend bundle rollout and other public workflows remain pending).
-- Completed and locally verified: **3/8** (Commerce API, MCP server, Guardrails).
+- Publicly verified areas: **2/8** (Commerce API and MCP server).
+- Complete locally, with public coverage incomplete: **1/8** (Guardrails).
 - Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus).
 - Not started: **0/8**.
-- These counts describe the rubric areas, not the number of tests.
+- These are mutually exclusive area counts and sum to eight; individual tests are not counted as areas.
 
 ## Verified results
 
 - Release fresh-account MCP integration on 2026-12-27: **66/66 assertions passed**; **12/12 tools** discovered and exercised. Added live seeded-database requests for Popular veg, Something spicy, Under ₹300, Fast delivery, saved-budget enforcement, dish-name search and cuisine search. No Gemini calls.
 - Release group-order integration on 2026-12-27: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
+- Public release verification on 2026-12-27: the deployed chat bundle contains preview-ID binding; `/`, `/api/health` and `/app/` returned HTTP 200; synthetic evaluation-token auth succeeded; authenticated remote MCP verified **12/12 tools**. Authenticated public Playwright Find food verified 11 spelling/case/partial/cuisine queries and four shortcuts with eight visible cards per search, preserving saved veg, peanut allergy, Hyderabad and budget. The public chat-order browser regression selected the highest-rated eligible dish, placed normal and ₹2,002 orders under separate approval rules, verified repeated-confirmation replay prevention, unchanged preview expiry, expired/stale rejection, tracking and cancellation. Both public browser suites recorded **0 console/page/network errors**. Initial chat recommendation and preview turns were mocked; MCP/order operations were live; no Gemini calls were made.
 - Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. The release integration reruns are listed above.
 - Current release build: TypeScript build and **79/79 unit tests** passed. `tests/onboarding-workflow.cjs` previously passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. Those scenarios mock API responses and do not verify a real account or Supabase.
-- Public smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. The public evaluation-token endpoint returned HTTP 200 and issued a token (never printed). Authenticated public MCP listed **12/12 tools** and a read-only `search_restaurants` call returned **8** dishes, all `price <= ₹300` and `ETA <= 30 min`. One synthetic evaluation account was retained by design. Render still serves the pre-release frontend bundle, so release frontend markers are absent.
-- Signup now supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real signup/email link and authenticated public browser flow were not exercised. Current frontend deployment verification remains pending.
+- Public smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. The evaluation-token endpoint issued synthetic authenticated sessions (tokens not printed). Authenticated public MCP listed **12/12 tools**; its read-only search returned **8** safe dishes. Synthetic accounts and simulated order evidence were retained by design.
+- Signup supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real confirmation email remains unverified; public synthetic-token authentication and session-backed browser flows passed.
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; **9/9 migrations applied**, with migration 009 verified as two price columns and two constraints.
 - Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
 - Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
@@ -46,7 +47,7 @@ Updated 2026-12-27. Commits c6df3d2 and 6d7ac1f are pushed. Build and 79/79 unit
 - Genie text renders a small escaped Markdown subset (bold, emphasis, inline code, headings and bullets). Raw HTML is escaped. Every MCP activity row remains visible with its status and execution time.
 - Chat input takes the available composer width; Review order is disabled for an empty cart and synchronized from every cart refresh/update.
 - Render's `APP_PUBLIC_URL` points to the deployed `/app/` path. Supabase email confirmation remains enabled; exact dashboard URL settings are listed in the final handoff.
-- Public release deployment and authenticated production checks remain pending. No evaluation evidence was overwritten and no new Gemini request was made.
+- Public production verification passed after Render deployed 4020a1e. No evaluation evidence was overwritten and no new Gemini request was made.
 
 ## Customer onboarding and location setup
 

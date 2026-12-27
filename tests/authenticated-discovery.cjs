@@ -5,6 +5,7 @@ const { chromium } = require(require.resolve("playwright", {
 }));
 
 const base = process.env.TEST_BASE_URL || "http://127.0.0.1:5000";
+const browserIssues = [];
 
 async function evaluationToken(profile) {
   const response = await fetch(`${base}/api/eval/token`, {
@@ -22,6 +23,14 @@ async function evaluationToken(profile) {
 async function openAuthenticatedPage(browser, profile) {
   const token = await evaluationToken(profile);
   const page = await browser.newPage();
+  page.on("pageerror", error => browserIssues.push({ type: "pageerror", message: error.message }));
+  page.on("console", message => {
+    if (message.type() === "error") browserIssues.push({ type: "console", message: message.text() });
+  });
+  page.on("requestfailed", request => browserIssues.push({ type: "requestfailed", url: request.url(), error: request.failure()?.errorText }));
+  page.on("response", response => {
+    if (response.status() >= 400) browserIssues.push({ type: "http", status: response.status(), url: response.url() });
+  });
   await page.addInitScript((value) => {
     localStorage.clear();
     sessionStorage.clear();
@@ -133,6 +142,7 @@ function assertSafeCards(result, profile, label) {
     assert.match(empty.statusText, /Hyderabad/i);
     assert.match(empty.statusText, /budget/i);
     assert.match(empty.statusText, /stayed in place/i);
+    assert.deepEqual(browserIssues, [], `public Find food browser should have no console, page or network errors: ${JSON.stringify(browserIssues)}`);
 
     console.log(JSON.stringify({
       status: "passed",
@@ -141,6 +151,7 @@ function assertSafeCards(result, profile, label) {
       spelling_and_cuisine_searches: searches,
       shortcuts,
       restricted_empty_state: empty.statusText,
+      browser_issues: browserIssues.length,
       chat_or_gemini_calls: 0,
     }));
   } finally {

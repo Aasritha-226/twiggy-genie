@@ -4,7 +4,7 @@ Migration 009 is applied and the 42fab05 backend revision passed the locally run
 
 ## 2026-12-27 chat-order fix verification
 
-The multi-turn order loop fix adds **79/79 deterministic unit tests passing**, including narrow text approval matching, best-rated recommendation selection and the preview-idempotency migration checks. No Gemini calls were made and no evaluation artifacts or cost records were modified. `npm run test:browser:chat-order` is an authenticated synthetic-account Playwright workflow: it mocks initial recommendation and preview model turns, while live seeded-catalog ranking, MCP cart mutation, preview reuse, text approvals, replay prevention, separate high-value approval, placement and tracking call the actual backend. The local authenticated browser run passed the exact loop and separate high-value approval against the production-connected seeded database. Public Render bundle and authenticated workflow verification remain pending. Production migration 010 was applied before these checks.
+The multi-turn order loop fix adds **79/79 deterministic unit tests passing**, including narrow text approval matching, best-rated recommendation selection and preview-idempotency checks. No Gemini calls were made and no evaluation artifacts or cost records were modified. `npm run test:browser:chat-order` is an authenticated synthetic-account Playwright workflow: initial recommendation and preview model turns are mocked, while seeded-catalog ranking, MCP cart mutation, preview reuse, text approvals, replay prevention, separate high-value approval, placement, tracking and cancellation use the actual backend. After Render deployed 4020a1e, this browser workflow passed against the public app. Both public browser suites reported zero console, page or network errors. Production migration 010 is applied.
 
 ## Historical, targeted, merged and audited results
 
@@ -48,8 +48,15 @@ The merged artifact's **$0.1889326** is the sum of its current per-intent rows. 
 - Mocked Playwright onboarding: **9/9 scenarios passed** against the public frontend with API routes intercepted, so no account, database or Gemini request was made.
 - Public pre-release read-only smoke returned HTTP 200 for `/`, `/api/health` and `/app/`. This ran before the release changes were pushed and is not a current-build verification.
 - After pushing `b9bb3b0`, public health/frontend again returned HTTP 200. The evaluation-token endpoint returned HTTP 200; authenticated MCP listed **12/12 tools** and a read-only search returned **8** results within ₹300 and 30-minute limits. The token was not printed and the synthetic account remains as test evidence. Marker checks confirmed Render has not switched to the current frontend bundle yet.
-- Signup now passes `APP_PUBLIC_URL` as Supabase `emailRedirectTo`; production value is the public `/app/` URL. The real confirmation email was not exercised. Authenticated remote MCP and public account browser checks are pending a dedicated remote test token/account.
+- Signup passes `APP_PUBLIC_URL` as Supabase `emailRedirectTo`; production value is the public `/app/` URL. A real confirmation email/link remains unverified. Synthetic evaluation-token auth, public authenticated MCP and public authenticated browser checks passed.
 - No evaluation artifacts were overwritten and no additional paid Gemini calls were made.
+
+### Final public verification after deployment 4020a1e
+
+- The deployed chat bundle contains the active preview-ID binding. Public root, health and app returned HTTP 200; the public evaluation-token endpoint issued synthetic authentication; authenticated remote MCP verified **12/12 tools**.
+- Authenticated public Find food browser regression passed **11** alias/case/partial/cuisine searches and all **4** shortcuts, with eight visible cards per query and saved preference, allergy, city and budget restrictions preserved.
+- Authenticated public chat-order browser regression passed normal and ₹2,002 orders, separate high-value approval, repeated-confirmation replay protection, same-preview expiry reuse, expired/stale rejection, tracking and cancellation. Both public browser suites recorded **0** console, page or network errors.
+- Initial assistant recommendation and preview events were mocked; catalog, MCP, cart, approval and order APIs were live. No Gemini calls were made.
 
 ### Find food browser regression
 

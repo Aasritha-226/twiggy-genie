@@ -7,6 +7,19 @@ const { chromium } = require(require.resolve("playwright", { paths: [path.resolv
 const base = process.env.TEST_BASE_URL || "http://127.0.0.1:5000";
 const conversationId = crypto.randomUUID();
 const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+const browserIssues = [];
+
+function monitorBrowser(page) {
+  page.on("pageerror", error => browserIssues.push({ type: "pageerror", message: error.message }));
+  page.on("console", message => {
+    if (message.type() === "error") browserIssues.push({ type: "console", message: message.text() });
+  });
+  page.on("requestfailed", request => browserIssues.push({ type: "requestfailed", url: request.url(), error: request.failure()?.errorText }));
+  page.on("response", response => {
+    if (response.status() >= 400) browserIssues.push({ type: "http", status: response.status(), url: response.url() });
+  });
+  return page;
+}
 
 async function syntheticToken() {
   const response = await fetch(`${base}/api/eval/token`, {
@@ -36,7 +49,7 @@ async function createSyntheticPreview() {
 }
 
 async function runInvalidPreviewBrowserCase(browser, record, action, expectedText) {
-  const page = await browser.newPage();
+  const page = monitorBrowser(await browser.newPage());
   await page.addInitScript(({ tokenValue, conversation }) => {
     localStorage.clear(); sessionStorage.clear();
     localStorage.setItem("genie-token", tokenValue);
@@ -78,7 +91,7 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
 
   const browser = await chromium.launch({ headless: true });
   try {
-    const page = await browser.newPage();
+    const page = monitorBrowser(await browser.newPage());
     await page.addInitScript(({ tokenValue, conversation }) => {
       localStorage.clear(); sessionStorage.clear();
       localStorage.setItem("genie-token", tokenValue);
@@ -159,6 +172,11 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     assert.equal(await page.locator(".chat-tool-row[data-tool-name='place_order']").count(), 1, "repeated approval must not replay placement");
     await page.getByRole("button", { name: "Track this order" }).last().click();
     await page.getByText(orderId, { exact: false }).last().waitFor({ timeout: 10000 });
+    await page.getByRole("button", { name: "Cancel simulated order" }).waitFor({ timeout: 10000 });
+    page.once("dialog", dialog => dialog.accept());
+    await page.getByRole("button", { name: "Cancel simulated order" }).click();
+    await page.getByText("CANCELLED", { exact: true }).waitFor({ timeout: 10000 });
+    assert.equal(await page.getByRole("button", { name: "Cancel simulated order" }).count(), 0, "cancelled order must stop offering cancellation");
 
     const highToken = await syntheticToken();
     const highConversation = crypto.randomUUID();
@@ -173,7 +191,7 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     const highPreview = await highPreviewResponse.json();
     assert.equal(highPreviewResponse.status, 200);
     assert.equal(highPreview.requires_extra_confirmation, true);
-    const highPage = await browser.newPage();
+    const highPage = monitorBrowser(await browser.newPage());
     await highPage.addInitScript(({ tokenValue, conversation }) => {
       localStorage.clear(); sessionStorage.clear();
       localStorage.setItem("genie-token", tokenValue);
@@ -216,7 +234,8 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     const changedCart = await fetch(`${base}/api/cart/items`, { method: "POST", headers: changed.headers, body: JSON.stringify({ dish_id: changed.dish.dish_id, quantity: 1 }) });
     assert.equal(changedCart.status, 200, "synthetic cart edit must succeed before stale-preview approval test");
     await runInvalidPreviewBrowserCase(browser, changed, async () => {}, "basket changed after that preview");
-    console.log(JSON.stringify({ result: "PASS", mode: "authenticated browser; initial model turns mocked, backend MCP and order APIs live; no Gemini", normal: { selected: ranked.dish_name, restaurant: ranked.restaurant_name, price_inr: ranked.price, eta_minutes: ranked.eta_minutes, order_id: orderId, repeated_approval_replayed: false, preview_id_reused: true }, high_value: { total_inr: highPreview.total_amount, separate_second_approval: true, order_id: highOrderId } }));
+    assert.deepEqual(browserIssues, [], `public browser should have no console, page or network errors: ${JSON.stringify(browserIssues)}`);
+    console.log(JSON.stringify({ result: "PASS", mode: "authenticated browser; initial model turns mocked, backend MCP and order APIs live; no Gemini", browser_issues: browserIssues.length, normal: { selected: ranked.dish_name, restaurant: ranked.restaurant_name, price_inr: ranked.price, eta_minutes: ranked.eta_minutes, order_id: orderId, repeated_approval_replayed: false, preview_id_reused: true, tracked: true, cancelled: true }, high_value: { total_inr: highPreview.total_amount, separate_second_approval: true, order_id: highOrderId } }));
     await highPage.close();
   } finally {
     await browser.close();
