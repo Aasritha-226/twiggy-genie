@@ -100,6 +100,13 @@ Extract relevant constraints from the request:
 
 Use the search tool with the appropriate filters.
 
+Use one combined search whenever the customer supplies food, price
+and delivery-time requirements together. Put dish names and proteins
+such as chicken in the query field; use cuisine only for cuisine names.
+For "quickly", "fast" or "soon", use a maximum ETA of 30 minutes
+and ETA sorting unless the customer gives a stricter time. Do not
+repeat an equivalent search after it returned eligible dishes.
+
 A maximum price or total stated by the customer is a hard
 ceiling for every search and recommendation in that request.
 Keep the same max_price on every follow-up search. Never retry

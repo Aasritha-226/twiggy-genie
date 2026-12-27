@@ -12,6 +12,14 @@ Corrected run `8de20ce8-27b5-4716-9b45-e329f4f4dc30` executed all **40 intents**
 
 The user ran the two paid targeted requests; this documentation audit made no additional model calls. The seven multi-turn scenarios remain unverified and any future model evaluation requires separate authorization.
 
+## Exact first-turn chat reproduction
+
+On 2026-12-27, one fresh synthetic-account browser request sent the exact customer prompt, “order me Chicken under Rs 200 and it should come quickly,” through the public UI and actual Gemini. This did not reproduce the generic failure: it completed in **18.676 seconds**, with **5 model steps**, finish reasons `tool-calls` four times then `stop`, and **4 model tool calls**. Two MCP searches ran: `cuisine: chicken` returned 0, then `query: chicken` returned 2 safe dishes (₹184, 27 minutes). The model then added a dish and made a preview, asking for explicit approval; no order was placed. Usage was **21,835 input / 185 output tokens**, estimated **$0.007013** using the same per-million rates as the existing evaluator.
+
+The historical failed request did not retain its stream diagnostics, so its exact Gemini finish reason cannot be recovered. The code path that emitted the generic response was a completed stream with no assistant text; it ignored nonempty search results. The current fix normalizes the observed chicken field mix-up, caches equivalent searches, preserves a grounded result/preview fallback, records finish reasons and model/MCP step counts, and caps chat at six model steps, 600 output tokens per step and 45 seconds with a 15-second MCP request deadline.
+
+For a conservative shared-cap calculation, prior documented estimates total **$0.2652502** ($0.2125374 corrected evaluation plus $0.0527128 bounded live allowance usage). Including this reproduction, estimated cumulative usage is **$0.2722632** of $0.30, leaving **$0.0277368** before post-fix production verification. These are estimates, not provider billing records.
+
 Conversation price limits are now carried outside model tool arguments. Per-dish ceilings clamp search and menu results and reject above-ceiling cart dishes. Separate complete-order ceilings are checked before preview and approval/placement. Limits are scoped to the authenticated user and conversation and allow an explicit user change. Migration 009 must be applied before restarting this backend revision. Empty model turns now receive a safe response instead of disappearing; the response does not claim placement unless a successful MCP result provides an order ID.
 
 Run `npm run eval:estimate` from `backend` to reproduce the no-call estimate. `npm run eval:run` can make paid Gemini requests and must only be run when spending is explicitly authorized.

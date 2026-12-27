@@ -45,6 +45,30 @@ test("empty search exhaustion gives a safe limit-preserving response", () => {
   assert.match(response ?? "", /kept those limits in place/i);
 });
 
+test("a completed food search produces a grounded response if model text stops early", () => {
+  const response = buildEmptyTurnResponse({
+    assistantText: "",
+    hadSearch: true,
+    everySearchWasEmpty: false,
+    searchResults: [{ dish_name: "Chettinad Chicken", restaurant_name: "Chaat Darbar", price: 184, eta_minutes: 27 }],
+  });
+  assert.match(response ?? "", /Chettinad Chicken at Chaat Darbar/);
+  assert.match(response ?? "", /Rs 184, about 27 minutes/);
+  assert.match(response ?? "", /have not added anything.*or placed an order/i);
+});
+
+test("a completed preview gets an explicit approval fallback and never implies placement", () => {
+  const response = buildEmptyTurnResponse({
+    assistantText: "",
+    hadSearch: true,
+    everySearchWasEmpty: false,
+    preview: { items: [{ dish_name: "Chettinad Chicken", quantity: 1 }], total_amount: 184 },
+  });
+  assert.match(response ?? "", /prepared an order preview/i);
+  assert.match(response ?? "", /explicitly confirm/);
+  assert.match(response ?? "", /No order has been placed yet/);
+});
+
 test("empty tool-limited response does not claim an order and reports a successful order ID only when present", () => {
   const noOrder = buildEmptyTurnResponse({ assistantText: "", hadSearch: true, everySearchWasEmpty: false });
   assert.match(noOrder ?? "", /have not placed an order/i);

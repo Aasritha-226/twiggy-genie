@@ -4,6 +4,7 @@ import { Client } from
 
 import { StreamableHTTPClientTransport } from
     "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { fetchWithTimeout } from "../utils/fetch-timeout.js";
 
 
 // =====================================================
@@ -41,6 +42,7 @@ export async function createGenieMcpClient(
                         ...(conversationId ? { "X-Genie-Conversation-Id": conversationId } : {}),
                     },
                 },
+                fetch: (input, init) => fetchWithTimeout(input, init, 15_000),
             }
         );
 
