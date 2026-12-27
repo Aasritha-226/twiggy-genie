@@ -4,6 +4,8 @@ Updated 2026-12-27 after successful production deployment of **f0aa256**. Cache-
 
 Final contract audit on 2026-12-27: public health is healthy with the database connected (120 restaurants, 3,000 dishes); the current `/app/` includes the Basket budget notice. A fresh synthetic evaluation session connected to production using the official MCP SDK and listed **12/12 tools**. No Gemini calls were made. The external brief itself is not checked into this repository, so the M/G names below reflect the documented contract, not a verbatim external-brief transcription.
 
+Landing-page implementation is complete and locally verified, not yet production-verified: unauthenticated landing, mocked registration/login, location/preferences setup, returning-session Continue, in-place Home/Genie navigation, and basket/tracking restoration passed at all seven target viewports. Mocked catalog search, basket addition and order preview also passed. Screenshots are in `%TEMP%\twiggy-landing-after`; browser errors: **0**. No backend/API/auth/ordering logic changed and no Gemini calls were made.
+
 An additional read-only authenticated production search returned 30 dishes and **0 violations** under a synthetic Hyderabad vegetarian, peanut-allergy, ₹250 saved-budget profile while the request supplied a broader ₹300 filter. This verifies combined discovery restrictions only; it is not evidence for closed-restaurant cart rejection or model prompt-injection handling.
 
 ## Eight-area rubric (130 available points)

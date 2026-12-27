@@ -36,7 +36,7 @@ async function openAuthenticatedPage(browser, profile) {
     sessionStorage.clear();
     localStorage.setItem("genie-token", value);
   }, token);
-  await page.goto(`${base}/app/`);
+  await page.goto(`${base}/app/?view=genie`);
   await page.waitForFunction(
     (city) => document.querySelector("#city-label")?.textContent.includes(city),
     profile.city,

@@ -27,7 +27,7 @@ async function openAuthenticatedPage(browser, token) {
     sessionStorage.clear();
     localStorage.setItem("genie-token", value);
   }, token);
-  await page.goto(`${base}/app/`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"));
   return { page, errors };
 }

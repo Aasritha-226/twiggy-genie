@@ -52,9 +52,11 @@ async function initializeProfile(isNewSignup = false) {
       openLocationSetup("required");
       message("Add a delivery location to browse restaurants and continue to checkout.");
     } else if (!state.deliveryAddressComplete) {
+      if (!deferLandingForExistingSession) window.showGenieWorkspace?.();
       message("You can browse in " + profile.city + ". Add your full delivery address before checkout.");
       $("chat-state").textContent = "Ready · address needed for checkout";
     } else {
+      if (!deferLandingForExistingSession) window.showGenieWorkspace?.();
       $("chat-state").textContent = "● Ready";
     }
   } catch {
@@ -206,6 +208,7 @@ $("save-location").onclick = async () => {
       showPreferencesStep();
     } else {
       $("onboarding-dialog").close();
+      window.showGenieWorkspace?.();
       message("Delivery location saved. Genie is ready to search in " + city + ".");
       $("chat-state").textContent = "● Ready";
     }
@@ -239,6 +242,7 @@ $("save-city-browse").onclick = async () => {
       showPreferencesStep();
     } else {
       $("onboarding-dialog").close();
+      window.showGenieWorkspace?.();
       message("You can browse in " + city + ". Add a full delivery address before checkout.");
       $("chat-state").textContent = "Ready · address needed for checkout";
     }
@@ -271,6 +275,7 @@ $("save-preferences-continue").onclick = async () => {
     state.profile = result.profile;
     fillPreferences(state.profile);
     $("onboarding-dialog").close();
+    window.showGenieWorkspace?.();
     message("Your location and preferences are saved. Genie is ready.");
     $("chat-state").textContent = "● Ready";
     $("chat-input").focus();

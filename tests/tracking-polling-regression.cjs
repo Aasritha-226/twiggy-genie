@@ -59,7 +59,7 @@ async function placeThroughBrowser(page) {
       }
       localStorage.setItem("genie-token", token);
     }, owner.token);
-    await page.goto(`${base}/app/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("#profile-location-summary")?.textContent.includes("Hyderabad"));
 
     const firstOrderId = await placeThroughBrowser(page);
@@ -78,7 +78,7 @@ async function placeThroughBrowser(page) {
     });
     otherPage.on("pageerror", error => browserErrors.push(error.message));
     await otherPage.addInitScript(token => localStorage.setItem("genie-token", token), other.token);
-    await otherPage.goto(`${base}/app/`, { waitUntil: "domcontentloaded" });
+    await otherPage.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded" });
     await otherPage.waitForFunction(() => document.querySelector("#profile-location-summary")?.textContent.includes("Hyderabad"));
     assert.equal(await otherPage.locator(".order-tracking").count(), 0, "another account must not restore or display this order");
     assert.equal(otherAccountTrackRequests, 0, "other account must not request the owner’s tracking endpoint");

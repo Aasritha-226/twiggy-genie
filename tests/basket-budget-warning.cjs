@@ -49,7 +49,7 @@ async function json(pathname, token, options = {}) {
       sessionStorage.clear();
       localStorage.setItem("genie-token", value);
     }, token);
-    await page.goto(`${base}/app/`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("#profile-location-summary")?.textContent.includes("Hyderabad"));
     await page.locator("#refresh-cart").click();
     await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent !== "0");

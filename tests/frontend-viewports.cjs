@@ -58,7 +58,7 @@ async function main() {
         value: utterance => window.__viewportSpoken.push(utterance.text),
       });
     }, auth.token);
-    await page.goto(`${base}/app/`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await page.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20_000 });
     const searchResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/search" && response.request().method() === "POST", { timeout: 15_000 });
     await page.locator("#query").fill("idli");
@@ -145,7 +145,7 @@ async function main() {
     accessibilityPage.on("console", message => {
       if (message.type() === "error") browserErrors.push({ type: "console", message: message.text() });
     });
-    await accessibilityPage.goto(`${base}/app/`, { waitUntil: "domcontentloaded" });
+    await accessibilityPage.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded" });
     await accessibilityPage.keyboard.press("Tab");
     assert.equal(await accessibilityPage.evaluate(() => document.activeElement?.classList.contains("skip-link")), true, "keyboard navigation should reach the skip link first");
     await accessibilityPage.close();

@@ -65,7 +65,7 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
       await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: events });
     } else await route.continue();
   });
-  await page.goto(`${base}/app/`);
+  await page.goto(`${base}/app/?view=genie`);
   await page.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20000 });
   await page.locator("#chat-input").fill("show my preview");
   await page.locator("#chat-send").click();
@@ -130,7 +130,7 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
       await route.continue();
     });
 
-    await page.goto(`${base}/app/`);
+    await page.goto(`${base}/app/?view=genie`);
     await page.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20000 });
     await page.getByText("You’re signed in. Ask Genie to find food, review your basket, or track an order.", { exact: true }).waitFor();
     assert.doesNotMatch(await page.locator("#chat-history").innerText(), /Sign in to start a private conversation/, "authenticated welcome must not show the signed-out copy");
@@ -207,7 +207,7 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
         await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body: previewEvents });
       } else await route.continue();
     });
-    await highPage.goto(`${base}/app/`);
+    await highPage.goto(`${base}/app/?view=genie`);
     await highPage.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20000 });
     await highPage.locator("#chat-input").fill("yes place the order");
     await highPage.locator("#chat-send").click();

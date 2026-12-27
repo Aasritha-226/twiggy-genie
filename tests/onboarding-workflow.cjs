@@ -68,7 +68,7 @@ async function setAuthState(page, token = null) {
         value: { getCurrentPosition(_success, failure) { setTimeout(() => failure({ code: 1 }), 0); } },
       });
     });
-    await signupPage.goto(`${base}/app/`);
+    await signupPage.goto(`${base}/app/?view=genie`);
     assert.equal(await signupPage.locator("#preview-btn").isDisabled(), true, "an empty basket keeps order review disabled");
     await signupPage.getByRole("button", { name: "Sign in", exact: true }).click();
     await signupPage.getByRole("button", { name: "Close sign in dialog", exact: true }).click();
@@ -138,7 +138,7 @@ async function setAuthState(page, token = null) {
         value: { getCurrentPosition(success) { setTimeout(() => success({ coords: { latitude: 12.9352, longitude: 77.6245 } }), 0); } },
       });
     });
-    await returningPage.goto(`${base}/app/`);
+    await returningPage.goto(`${base}/app/?view=genie`);
     await returningPage.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Old House"));
     assert.equal(await returningPage.locator("#onboarding-dialog").isVisible(), false);
     assert.equal(await returningPage.locator("#profile-diet").inputValue(), "veg");
@@ -159,7 +159,7 @@ async function setAuthState(page, token = null) {
     const cityPage = await context.newPage();
     const cityMock = await mockApi(cityPage, emptyProfile({ city: "Mumbai", lat: 19.076, lng: 72.8777 }), { items: [{ dish_id: "D-test", dish_name: "Mock dosa", quantity: 1, unit_price: 120, line_total: 120 }], item_count: 1, total_amount: 120 });
     await setAuthState(cityPage, "mock-city-only-token");
-    await cityPage.goto(`${base}/app/`);
+    await cityPage.goto(`${base}/app/?view=genie`);
     await cityPage.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Add address before checkout"));
     assert.equal(await cityPage.locator("#onboarding-dialog").isVisible(), false);
     assert.equal(await cityPage.locator("#preview-btn").isDisabled(), false, "a nonempty mocked basket enables order review");
@@ -175,7 +175,7 @@ async function setAuthState(page, token = null) {
     const incompletePage = await context.newPage();
     const incompleteMock = await mockApi(incompletePage, emptyProfile());
     await setAuthState(incompletePage, "mock-incomplete-token");
-    await incompletePage.goto(`${base}/app/`);
+    await incompletePage.goto(`${base}/app/?view=genie`);
     await incompletePage.locator("#onboarding-dialog").waitFor({ state: "visible" });
     await incompletePage.getByRole("button", { name: "Close setup", exact: true }).click();
     await incompletePage.locator("#onboarding-dialog").waitFor({ state: "hidden" });
@@ -200,7 +200,7 @@ async function setAuthState(page, token = null) {
       });
     });
     await setAuthState(ratePage);
-    await ratePage.goto(`${base}/app/`);
+    await ratePage.goto(`${base}/app/?view=genie`);
     await ratePage.getByRole("button", { name: "Sign in", exact: true }).click();
     await ratePage.locator("#auth-email").fill("onboarding@example.invalid");
     await ratePage.locator("#auth-password").fill("not-a-real-password-123");

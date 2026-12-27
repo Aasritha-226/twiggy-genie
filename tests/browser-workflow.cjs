@@ -27,10 +27,10 @@ if (!email || !password) throw new Error("Set E2E_EMAIL and E2E_PASSWORD to a de
       window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
       Object.defineProperty(window.speechSynthesis, "speak", { configurable: true, value: utterance => window.__genieSpoken.push(utterance.text) });
     });
-    await page.goto(`${base}/app/`);
+    await page.goto(`${base}/app/?view=genie`);
     workflowStage = "navigation and skip-link accessibility";
-    await page.getByRole("link", { name: "Discover", exact: true }).waitFor();
-    const skipLink = page.getByRole("link", { name: "Skip to food discovery", exact: true });
+    await page.getByRole("link", { name: "How it works", exact: true }).waitFor();
+    const skipLink = page.getByRole("link", { name: "Skip to main content", exact: true });
     await page.keyboard.press("Tab");
     if (!(await skipLink.evaluate(node => node === document.activeElement))) throw new Error("Keyboard navigation did not reach the skip link first");
     workflowStage = "responsive layouts and signed-out controls";

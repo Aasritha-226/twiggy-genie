@@ -12,11 +12,85 @@
   <link rel="stylesheet" href="./voice.css">
   <link rel="stylesheet" href="./polish.css">
   <link rel="stylesheet" href="./refined.css">
+  <link rel="stylesheet" href="./landing.css">
 </head>
 <body>
-  <a class="skip-link" href="#discover">Skip to food discovery</a>
+  <a class="skip-link landing-skip" href="#landing-main">Skip to main content</a>
+  <section id="landing-page" class="landing-page" aria-label="Twiggy Genie introduction">
+    <header class="landing-nav">
+      <a class="landing-brand" href="#landing-main" aria-label="Twiggy Genie home"><span class="brand-mark" aria-hidden="true">g</span><span>twiggy genie<span class="brand-dot">.</span></span></a>
+      <nav class="landing-links" aria-label="Main navigation">
+        <a href="#landing-main">Home</a><a href="#how-it-works">How it works</a><a href="#landing-features">Features</a>
+      </nav>
+      <div class="landing-actions">
+        <button id="landing-sign-in" class="landing-login" type="button">Sign in</button>
+        <button id="landing-sign-up" class="landing-signup" type="button">Sign up</button>
+        <button id="landing-continue" class="landing-signup" type="button" hidden>Continue to Genie <span aria-hidden="true">↗</span></button>
+      </div>
+    </header>
+
+    <main id="landing-main">
+      <section class="landing-hero" aria-labelledby="landing-title">
+        <div class="landing-hero-inner">
+          <div class="landing-copy">
+            <span class="landing-kicker"><span></span> A more personal way to find your next meal</span>
+            <h1 id="landing-title">Good food.<br><em>Just a conversation away.</em></h1>
+            <p>Tell Genie what sounds good. Get menu recommendations shaped around your tastes, dietary needs and budget, then review a simulated order in a few easy steps.</p>
+            <div class="landing-hero-actions"><button id="landing-get-started" class="landing-primary" type="button">Get started <span aria-hidden="true">↗</span></button><a class="landing-secondary" href="#how-it-works">How it works <span aria-hidden="true">↓</span></a></div>
+            <div class="landing-proof"><span class="proof-stamp" aria-hidden="true">TG</span><span><strong>Thoughtful choices, by design</strong><small>Saved preferences stay with you.</small></span></div>
+          </div>
+          <div class="landing-art" aria-label="Illustration of an Indian meal served on a ceramic plate" role="img">
+            <div class="art-orbit art-orbit-one"></div><div class="art-orbit art-orbit-two"></div>
+            <div class="art-caption"><span>THE EVERYDAY TABLE</span><i></i><span>MADE A LITTLE MORE YOURS</span></div>
+            <svg class="landing-plate" viewBox="0 0 520 520" aria-hidden="true">
+              <circle cx="260" cy="260" r="248" fill="#d8dfc7"/>
+              <circle cx="260" cy="260" r="207" fill="#efe9d8" stroke="#c2aa72" stroke-width="2"/>
+              <circle cx="260" cy="260" r="181" fill="#fffdf5" stroke="#d9d0bd" stroke-width="2"/>
+              <path d="M113 259c4-57 61-103 144-103 78 0 140 46 149 103-11 69-71 115-148 115-83 0-139-46-145-115Z" fill="#b76e3e"/>
+              <path d="M132 255c9-45 57-76 126-76 68 0 116 33 129 76-18 39-65 70-129 70-65 0-111-28-126-70Z" fill="#d89550"/>
+              <path d="M144 248c25-17 47-23 65-18 16 4 23 21 39 20 14-1 23-20 40-23 22-4 45 6 72 26-16 32-56 56-102 58-53 2-96-20-114-63Z" fill="#678553"/>
+              <path d="M162 246c19-24 37-34 52-29 14 4 17 22 32 25 12 2 24-13 35-17 17-6 35 0 54 16-19 20-45 33-77 35-42 2-78-8-96-30Z" fill="#e6bd65"/>
+              <circle cx="184" cy="225" r="11" fill="#9a4636"/><circle cx="300" cy="214" r="12" fill="#9a4636"/><circle cx="343" cy="255" r="10" fill="#e4d38c"/>
+              <path d="M194 267c12-10 24-10 34 0s20 11 30 0 22-12 34-1 23 11 34 0" fill="none" stroke="#f4e5ac" stroke-width="7" stroke-linecap="round"/>
+              <path d="M188 200c-6-18-1-27 12-29 13 8 16 19 5 31m70-27c1-17 9-23 23-18 8 13 4 24-11 29m72 27c4-16 13-21 26-14 5 15-1 25-17 27" fill="#78915d"/>
+            </svg>
+            <span class="art-note note-top">GOOD INGREDIENTS<br>GOOD INSTINCTS</span><span class="art-note note-bottom">DISCOVER · CHOOSE · ENJOY</span>
+          </div>
+        </div>
+        <div class="landing-stats" aria-label="Catalog coverage">
+          <div><strong id="landing-dish-count">—</strong><span>dishes to discover</span></div><div><strong id="landing-restaurant-count">—</strong><span>restaurants</span></div><div><strong>6</strong><span>Indian cities</span></div>
+          <p>Real catalog. Your kind of meal.</p>
+        </div>
+      </section>
+
+      <section id="how-it-works" class="landing-how" aria-labelledby="landing-how-title">
+        <div class="landing-section-intro"><span class="landing-eyebrow">A SIMPLE RECIPE</span><h2 id="landing-how-title">From craving to<br><em>clear choice.</em></h2><p>No long menu scroll. Just a natural conversation, considered options, and a review before anything is placed.</p></div>
+        <ol class="landing-steps">
+          <li><span class="step-number">01</span><div class="step-rule"></div><h3>Tell Genie what you like</h3><p>Name a dish, a mood, a cuisine or the things you need to avoid.</p></li>
+          <li><span class="step-number">02</span><div class="step-rule"></div><h3>Find a fit</h3><p>Explore menu matches shaped by your saved location and preferences.</p></li>
+          <li><span class="step-number">03</span><div class="step-rule"></div><h3>Review with care</h3><p>Check the basket and approve a simulated order when it feels right.</p></li>
+        </ol>
+      </section>
+
+      <section id="landing-features" class="landing-features" aria-labelledby="landing-features-title">
+        <div class="landing-feature-heading"><div><span class="landing-eyebrow">GOOD TO KNOW</span><h2 id="landing-features-title">Made for the way<br><em>you choose.</em></h2></div><p>Useful details are part of the experience, from your first recommendation to the latest order update.</p></div>
+        <div class="landing-feature-grid">
+          <article class="landing-feature feature-wide"><span class="feature-index">01 / DISCOVERY</span><span class="feature-mark mark-spark" aria-hidden="true">✳</span><h3>Recommendations with context</h3><p>Describe what you are in the mood for. Genie uses your saved location and preferences to help find a thoughtful match.</p></article>
+          <article class="landing-feature"><span class="feature-index">02 / CARE</span><span class="feature-mark" aria-hidden="true">◌</span><h3>Diet and allergy checks</h3><p>Dietary preferences and listed allergens are checked as you discover and build your basket.</p></article>
+          <article class="landing-feature"><span class="feature-index">03 / CONVERSATION</span><span class="feature-mark" aria-hidden="true">↗</span><h3>Ordering, one turn at a time</h3><p>Ask follow-up questions, adjust your choices, and review the full order before approving.</p></article>
+          <article class="landing-feature"><span class="feature-index">04 / TOGETHER</span><span class="feature-mark" aria-hidden="true">⌁</span><h3>Room for the whole table</h3><p>Bring people into a shared group order, with each contributor’s saved food restrictions in force.</p></article>
+          <article class="landing-feature"><span class="feature-index">05 / UPDATES</span><span class="feature-mark" aria-hidden="true">◷</span><h3>Automatic order tracking</h3><p>See simulated order progress update in the app, with a clear delivery estimate and demo timing.</p></article>
+        </div>
+      </section>
+      <section class="landing-close"><span class="landing-eyebrow">YOUR NEXT GOOD IDEA</span><h2>What sounds good today?</h2><button id="landing-bottom-cta" class="landing-primary" type="button">Get started <span aria-hidden="true">↗</span></button></section>
+    </main>
+    <footer class="landing-footer"><a class="landing-brand" href="#landing-main"><span class="brand-mark" aria-hidden="true">g</span><span>twiggy genie<span class="brand-dot">.</span></span></a><p>Food discovery made personal.</p><nav aria-label="Project links"><a href="https://github.com/Aasritha-226/twiggy-genie" target="_blank" rel="noreferrer">GitHub <span aria-hidden="true">↗</span></a><a href="https://twiggy-genie-yc4t.onrender.com/mcp" target="_blank" rel="noreferrer">MCP endpoint <span aria-hidden="true">↗</span></a></nav><small>Orders are simulated. No payment is taken and no real delivery is arranged.</small></footer>
+  </section>
+
+  <div id="genie-workspace" hidden>
+  <a class="skip-link workspace-skip" href="#discover">Skip to food discovery</a>
   <header class="topbar">
-    <a class="brand" href="#top" aria-label="Twiggy Genie home"><span class="brand-mark" aria-hidden="true">g</span><span>twiggy genie<span class="brand-dot">.</span></span></a>
+    <a class="brand" id="workspace-home" href="#landing-main" aria-label="Twiggy Genie home, return to homepage"><span class="brand-mark" aria-hidden="true">g</span><span>twiggy genie<span class="brand-dot">.</span></span></a>
     <nav class="main-nav" aria-label="Main navigation">
       <a href="#discover">Discover</a>
       <a href="#groups">Group order</a>
@@ -63,6 +137,7 @@
     <section class="tool-log-wrap" aria-labelledby="activity-heading"><div class="tool-log-heading"><span class="live-dot" aria-hidden="true"></span><span id="activity-heading">Latest action</span></div><div id="tool-log" class="tool-log" role="status" aria-live="polite">Sign in and search to see verified actions.</div></section>
   </main>
   <footer><a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">g</span><span>twiggy genie<span class="brand-dot">.</span></span></a><span><small>All orders are simulated.</small></span></footer>
+  </div>
 
   <dialog id="approval-dialog" class="approval-dialog" aria-labelledby="approval-title"><div class="approval-dialog-inner"><button id="approval-cancel" class="close" type="button" aria-label="Close order approval">×</button><span class="eyebrow">FINAL ORDER REVIEW</span><h2 id="approval-title">Review and approve</h2><div class="approval-order-summary"><strong id="approval-summary"></strong><span id="approval-restaurant"></span><span id="approval-items"></span><span id="approval-address"></span></div><p id="approval-message" class="approval-message" role="status" aria-live="polite"></p><div class="approval-actions"><button id="approval-cancel-secondary" class="button button-outline" type="button">Not yet</button><button id="approval-submit" class="button button-green" type="button">Approve and place order</button></div><small class="secure-note">Simulated order only · No payment taken</small></div></dialog>
   <dialog id="auth-dialog" aria-labelledby="auth-title"><form method="dialog" id="auth-form"><button id="auth-close" class="close" type="button" aria-label="Close sign in dialog">×</button><span class="eyebrow">WELCOME TO GENIE</span><h2 id="auth-title">Sign in</h2><div id="signup-name-wrap" hidden><label>Your name<input id="auth-name" autocomplete="name"></label></div><label>Email<input id="auth-email" type="email" required autocomplete="email"></label><label>Password<input id="auth-password" type="password" required minlength="8" autocomplete="current-password"></label><button id="auth-submit" class="button button-dark full" value="default">Sign in</button><button id="auth-mode" type="button" class="text-button">New here? Create an account</button><p id="auth-message" class="status" role="status" aria-live="polite"></p></form></dialog>
