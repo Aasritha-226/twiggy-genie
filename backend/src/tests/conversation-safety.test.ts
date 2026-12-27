@@ -62,6 +62,16 @@ test("per-dish ceiling and total order budget are extracted and merged independe
   assert.equal(changed.maxOrderTotal, 1200);
 });
 
+test("ordering intent does not turn a per-dish price cap into a total-order cap", () => {
+  const first = extractConversationRestrictions("I want to order chicken below Rs 200");
+  assert.equal(first.maxDishPrice, 200);
+  assert.equal(first.maxOrderTotal, undefined);
+  const raisedTotal = mergeConversationRestrictions(first, extractConversationRestrictions("Increase my total budget to Rs 500"));
+  assert.equal(raisedTotal.maxDishPrice, 200);
+  assert.equal(raisedTotal.maxOrderTotal, 500);
+  assert.equal(isWithinOrderTotalLimit(368, raisedTotal.maxOrderTotal), true, "two Rs 184 units fit the explicit Rs 500 total budget");
+});
+
 test("price limits stay isolated when restriction snapshots use different user conversation keys", () => {
   const limits = new Map<string, ReturnType<typeof extractConversationRestrictions>>();
   limits.set("user-a:conversation-a", extractConversationRestrictions("Dishes under ₹150"));

@@ -1,5 +1,15 @@
 # Twiggy Genie official evaluation checklist
 
+## Multi-turn ordering and workspace correction — 2026-12-27 (local, not deployed)
+
+Root causes confirmed by deterministic tests and code inspection: generic “order under ₹200” was classified as a total-cart limit because `order` alone implied total scope; approval matching excluded natural explicit phrases such as “yes I approve” and “I confirm”, so those turns re-entered model/tool execution and could repeat preview/cart actions; model-generated basket clearing was not gated by an explicit customer mutation request; and conversation/tool state persisted across tasks/accounts. Per-dish scope now requires explicit per-item language, while total limits require explicit cart/whole-order wording. Active-preview approvals route through existing ownership, expiry, replay, and high-value approval checks. Basket clearing is blocked unless explicitly requested. Placement claims are reconciled to a verified returned order ID.
+
+Added owner-scoped recent order history and refresh after placement, cancellation, and terminal tracking. New chat rotates conversation ID and clears conversation restrictions, selections, and trace while retaining profile preferences, basket, tracking, and actual orders. Sign-out clears session-specific workspace data. Tool traces archive by task; active calls expand and completed calls collapse. Recommendation cards are built only from successful catalog results. Voice failures now explain permission, device, or browser support issues.
+
+Verification: TypeScript build and **92/92 unit tests passed**; deterministic browser SSE rendering passed safe Markdown/newline/numbering, inert raw HTML, and grounded text replacement; `git diff --check` and JavaScript syntax checks passed. The focused authenticated conversation regression previously passed locally with mocked assistant turns and live seeded MCP/cart/order APIs, without Gemini. A fresh rerun on 2026-12-27 was blocked before auth by local socket `EACCES` on ports 5000 and 5011, so it is not counted as a new pass. No Gemini calls were made. This code is not yet production-verified.
+
+Official eight-area rubric remains **3/8 publicly verified, 0/8 newly complete locally, 5/8 partial, 0/8 not started**. G2 past-order preference memory and G3 chat-pushed tracking remain missing. Public deployment and authenticated production regression remain outstanding.
+
 ## Chat quality regression update — 2026-12-27
 
 Focused deterministic fixes are implemented locally for duplicate cart tool calls, hidden MCP cart error details, truncated preview text, escaped Markdown/newlines/numbering, and ambiguous bare affirmatives after multiple unselected recommendations. Backend build and unit suite: **90/90 passed**. A deterministic browser SSE mock passed replacement/rendering/XSS checks. No Gemini calls were made. The local API process could not be reached from the browser-test runner on port 5000, so the new route-level clarification and MCP replay behavior are not claimed as end-to-end verified. The current Render deployment has not yet been checked or updated for these changes.

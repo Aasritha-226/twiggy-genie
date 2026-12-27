@@ -66,6 +66,7 @@ function renderTracking(order) {
         const cancelledOrder = await api(`/api/orders/${order.order_id}/cancel`, { method: "POST", body: "{}" });
         clearSavedTracking(userId, order.order_id);
         renderTracking(cancelledOrder);
+        void window.refreshOrderHistory?.();
         event(`cancel_order · ${cancelledOrder.status}`);
       } catch (error) {
         message(error.message, true);
@@ -91,6 +92,7 @@ async function pollTracking(generation) {
       if (["DELIVERED", "CANCELLED"].includes(order.status)) {
         clearSavedTracking(userId, orderId);
         stopOrderTracking({ preserveLayout: true });
+        void window.refreshOrderHistory?.();
       }
       return order;
     } catch (error) {
@@ -138,6 +140,7 @@ window.restoreActiveOrderTracking = async userId => {
 
 window.finishOrder = async result => {
   if (priorFinishOrder) await priorFinishOrder(result);
+  void window.refreshOrderHistory?.();
   const orderId = result?.data?.order_id;
   if (typeof orderId !== "string") throw new Error("The placed order could not be opened for tracking.");
   await window.track(orderId, state.profile?.id);

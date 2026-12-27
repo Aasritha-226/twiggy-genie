@@ -1,13 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildEmptyTurnResponse, assistantTextIsIncomplete } from "../utils/chat-response.js";
-import { createSingleFlightCallCache, mcpErrorDetails, needsRecommendationClarification, stableToolCallKey } from "../utils/chat-quality.js";
+import { createSingleFlightCallCache, isExplicitCartClearRequest, mcpErrorDetails, needsRecommendationClarification, stableToolCallKey } from "../utils/chat-quality.js";
 
 test("bare yes after multiple unselected recommendations asks once instead of choosing or mutating", () => {
   assert.equal(needsRecommendationClarification({ userText: "yes", assistantText: "I found two chicken dishes, both ₹184. Which would you like?", recommendationCount: 2 }), true);
   assert.equal(needsRecommendationClarification({ userText: "yes", assistantText: "My top pick is Chicken 65.", recommendationCount: 2 }), false);
   assert.equal(needsRecommendationClarification({ userText: "yes, add the first", assistantText: "I found two options.", recommendationCount: 2 }), false);
   assert.equal(needsRecommendationClarification({ userText: "yes", assistantText: "Which dish?", recommendationCount: 1 }), false);
+});
+
+test("basket clearing is allowed only when the latest request explicitly asks to clear or replace it", () => {
+  assert.equal(isExplicitCartClearRequest("Please clear my basket"), true);
+  assert.equal(isExplicitCartClearRequest("remove all items from the cart"), true);
+  assert.equal(isExplicitCartClearRequest("Replace my basket with the new dishes"), true);
+  for (const message of ["yes I approve", "I confirm", "I would like to proceed", "add another chicken dish"]) assert.equal(isExplicitCartClearRequest(message), false);
 });
 
 test("single-flight add cache prevents duplicate identical cart calls within a model turn", async () => {

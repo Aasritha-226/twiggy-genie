@@ -14,7 +14,11 @@ function monitorBrowser(page) {
   page.on("console", message => {
     if (message.type() === "error") browserIssues.push({ type: "console", message: message.text() });
   });
-  page.on("requestfailed", request => browserIssues.push({ type: "requestfailed", url: request.url(), error: request.failure()?.errorText }));
+  page.on("requestfailed", request => {
+    const error = request.failure()?.errorText;
+    const expectedTrackingAbort = error === "net::ERR_ABORTED" && /\/api\/orders\/[\da-f-]+\/track(?:\?|$)/i.test(request.url());
+    if (!expectedTrackingAbort) browserIssues.push({ type: "requestfailed", url: request.url(), error });
+  });
   page.on("response", response => {
     if (response.status() >= 400) browserIssues.push({ type: "http", status: response.status(), url: response.url() });
   });
@@ -50,11 +54,12 @@ async function createSyntheticPreview() {
 
 async function runInvalidPreviewBrowserCase(browser, record, action, expectedText) {
   const page = monitorBrowser(await browser.newPage());
-  await page.addInitScript(({ tokenValue, conversation }) => {
+  await page.addInitScript(({ tokenValue, conversation, apiOrigin }) => {
     localStorage.clear(); sessionStorage.clear();
     localStorage.setItem("genie-token", tokenValue);
+    localStorage.setItem("genie-api", apiOrigin);
     sessionStorage.setItem("genie-conversation-id", conversation);
-  }, { tokenValue: record.token, conversation: record.conversation });
+  }, { tokenValue: record.token, conversation: record.conversation, apiOrigin: base });
   let calls = 0;
   await page.route("**/api/chat", async route => {
     calls += 1;
@@ -83,20 +88,39 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
   const headers = { "Content-Type": "application/json", Authorization: `Bearer ${token}`, "X-Genie-Conversation-Id": conversationId };
   const searchResponse = await fetch(`${base}/api/search`, {
     method: "POST", headers,
-    body: JSON.stringify({ query: "chicken", max_price: 300, max_eta_minutes: 30, limit: 20, sort_by: "rating" }),
+    body: JSON.stringify({ query: "chicken", max_price: 200, max_eta_minutes: 30, limit: 20, sort_by: "rating" }),
   });
   const search = await searchResponse.json();
   assert.equal(searchResponse.status, 200);
   assert.ok(search.results.length > 1, "seeded catalog must offer multiple eligible recommendations");
 
+  const budgetToken = await syntheticToken();
+  const budgetUser = await admin.auth.getUser(budgetToken);
+  assert.equal(budgetUser.error, null);
+  const budgetConversation = crypto.randomUUID();
+  const budgetHeaders = { ...headers, Authorization: `Bearer ${budgetToken}`, "X-Genie-Conversation-Id": budgetConversation };
+  const savedRestrictions = await admin.from("conversation_restrictions").upsert({ user_id: budgetUser.data.user.id, conversation_id: budgetConversation, allergens: [], diet: null, max_dish_price: 200, max_order_total: 500, expires_at: new Date(Date.now() + 60 * 60_000).toISOString() }, { onConflict: "user_id,conversation_id" });
+  assert.equal(savedRestrictions.error, null, "synthetic budget fixture is conversation scoped");
+  const budgetSearch = await fetch(`${base}/api/search`, { method: "POST", headers: budgetHeaders, body: JSON.stringify({ query: "chicken", max_price: 200, max_eta_minutes: 30, limit: 20 }) }).then(response => response.json());
+  const twoUnitDish = budgetSearch.results.find(item => item.price === 184);
+  assert.ok(twoUnitDish, "seeded chicken catalog has the reported Rs 184 option");
+  const twoUnitAdd = await fetch(`${base}/api/cart/items`, { method: "POST", headers: budgetHeaders, body: JSON.stringify({ dish_id: twoUnitDish.dish_id, quantity: 2 }) });
+  assert.equal(twoUnitAdd.status, 200, "two Rs 184 units pass the Rs 200 per-dish ceiling");
+  const twoUnitPreviewResponse = await fetch(`${base}/api/orders/preview`, { method: "POST", headers: budgetHeaders, body: "{}" });
+  const twoUnitPreview = await twoUnitPreviewResponse.json();
+  assert.equal(twoUnitPreviewResponse.status, 200, "two units fit the separately raised Rs 500 total budget");
+  assert.equal(twoUnitPreview.items[0].quantity, 2);
+  assert.ok(twoUnitPreview.total_amount <= 500);
+
   const browser = await chromium.launch({ headless: true });
   try {
     const page = monitorBrowser(await browser.newPage());
-    await page.addInitScript(({ tokenValue, conversation }) => {
+    await page.addInitScript(({ tokenValue, conversation, apiOrigin }) => {
       localStorage.clear(); sessionStorage.clear();
       localStorage.setItem("genie-token", tokenValue);
+      localStorage.setItem("genie-api", apiOrigin);
       sessionStorage.setItem("genie-conversation-id", conversation);
-    }, { tokenValue: token, conversation: conversationId });
+    }, { tokenValue: token, conversation: conversationId, apiOrigin: base });
     let chatRequest = 0;
     let activeConfirmationId;
     let activeExpiresAt;
@@ -109,9 +133,9 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
       const messages = request.postDataJSON().messages;
       if (chatRequest === 1) {
         const result = { ...search, limit: search.results.length };
-        const body = frame("mcp-start", { tool_name: "search_restaurants", arguments: { query: "chicken", max_price: 300, max_eta_minutes: 30 } })
-          + frame("mcp-execution", { tool_name: "search_restaurants", arguments: { query: "chicken", max_price: 300, max_eta_minutes: 30 }, status: "success", result, duration_ms: 12 })
-          + frame("text-delta", { type: "text-delta", text: "I found **several chicken dishes** under ₹300.\\nwith quick delivery. <img src=x onerror=window.__chatInjected=true> Which would you like?" });
+        const body = frame("mcp-start", { tool_name: "search_restaurants", arguments: { query: "chicken", max_price: 200, max_eta_minutes: 30 } })
+          + frame("mcp-execution", { tool_name: "search_restaurants", arguments: { query: "chicken", max_price: 200, max_eta_minutes: 30 }, status: "success", result, duration_ms: 12 })
+          + frame("text-delta", { type: "text-delta", text: "I found **several chicken dishes** under ₹200.\\nwith quick delivery. <img src=x onerror=window.__chatInjected=true> Which would you like?" });
         await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body });
         return;
       }
@@ -134,20 +158,24 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     await page.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20000 });
     await page.getByText("You’re signed in. Ask Genie to find food, review your basket, or track an order.", { exact: true }).waitFor();
     assert.doesNotMatch(await page.locator("#chat-history").innerText(), /Sign in to start a private conversation/, "authenticated welcome must not show the signed-out copy");
-    await page.locator("#chat-input").fill("I want chicken below ₹300 with quick delivery");
+    await page.locator("#chat-input").fill("I want chicken below ₹200 with quick delivery");
     await page.locator("#chat-send").click();
     await page.getByText("I found several chicken dishes", { exact: false }).waitFor();
     const firstAssistant = page.locator(".chat-bubble.genie-bubble").nth(1);
     assert.equal(await firstAssistant.locator("strong").first().innerText(), "several chicken dishes", "safe Markdown should render bold text");
     assert.equal(await page.locator("img[src='x']").count(), 0, "chat must not execute or render untrusted HTML");
     assert.equal(await page.evaluate(() => window.__chatInjected === true), false, "untrusted event-handler HTML must remain inert");
-    assert.match(await firstAssistant.innerText(), /₹300\.\nwith quick delivery\./, "escaped line breaks should render as real line breaks");
+    assert.match(await firstAssistant.innerText(), /₹200\.\nwith quick delivery\./, "escaped line breaks should render as real line breaks");
     await page.locator("#chat-input").fill("yes the one with the best rating");
     await page.locator("#chat-send").click();
     const ranked = [...search.results].sort((a, b) => (b.restaurant_rating ?? -1) - (a.restaurant_rating ?? -1) || (b.rating ?? -1) - (a.rating ?? -1) || a.eta_minutes - b.eta_minutes || a.price - b.price || a.dish_id.localeCompare(b.dish_id))[0];
     try { await page.getByText(`I selected ${ranked.dish_name}`, { exact: false }).waitFor({ timeout: 15000 }); }
     catch { throw new Error(JSON.stringify({ expected_selection: ranked, sent_recommendations: sentRecommendationContext, sent_messages: sentMessages, chat: await page.locator(".chat-bubble").allTextContents(), tools: await page.locator(".chat-tool-row").evaluateAll(rows => rows.map(row => ({ name: row.dataset.toolName, status: row.innerText }))), status: await page.locator("#status").innerText() })); }
     await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent === "1", null, { timeout: 10000 });
+    const selectedCart = await fetch(`${base}/api/cart`, { headers }).then(response => response.json());
+    assert.equal(selectedCart.items.length, 1, "explicit selection must add only one dish variant");
+    assert.equal(selectedCart.items[0].quantity, 1, "the selected quantity must remain one without a quantity-change request");
+    assert.ok(selectedCart.items[0].unit_price <= 200, "each selected unit must honor the Rs 200 dish ceiling");
 
     await page.locator("#chat-input").fill("yes place the order");
     await page.locator("#chat-send").click();
@@ -155,28 +183,58 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     const repeatedPreview = await fetch(`${base}/api/orders/preview`, { method: "POST", headers, body: "{}" }).then(response => response.json());
     assert.equal(repeatedPreview.confirmation_id, activeConfirmationId, "repeated preview for an unchanged basket must preserve its confirmation ID");
     assert.equal(repeatedPreview.expires_at, activeExpiresAt, "repeated preview must not extend its original expiry");
-    await page.locator("#chat-input").fill("yes");
-    const finalResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/chat" && response.request().method() === "POST" && response.request().postDataJSON().messages.at(-1)?.content === "yes");
+    await page.locator("#chat-input").fill("yes I approve");
+    const finalResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/chat" && response.request().method() === "POST" && response.request().postDataJSON().messages.at(-1)?.content === "yes I approve");
     await page.locator("#chat-send").click();
     const response = await finalResponse;
     assert.equal(response.status(), 200);
-    await page.getByText("Your simulated order is placed. Order ID:", { exact: false }).waitFor({ timeout: 20000 });
+    try { await page.getByText("Your simulated order is placed. Order ID:", { exact: false }).waitFor({ timeout: 20000 }); }
+    catch { throw new Error(JSON.stringify({ chat: await page.locator(".chat-bubble").allTextContents(), tools: await page.locator(".chat-tool-row").evaluateAll(rows => rows.map(row => ({ name: row.dataset.toolName, text: row.innerText }))), confirmation_id: activeConfirmationId, sent: await page.evaluate(() => state.chatMessages) })); }
     const placedText = await page.locator(".chat-bubble.genie-bubble").last().innerText();
     const orderId = placedText.match(/Order ID: ([\da-f-]{36})/i)?.[1];
     assert.ok(orderId, `chat must report only the verified placed order ID (actual=${placedText})`);
     assert.equal(typeof activeConfirmationId, "string");
+    await page.locator(`.order-history-card[data-order-id="${orderId}"]`).waitFor({ timeout: 10000 });
+    const ownHistory = await fetch(`${base}/api/orders`, { headers }).then(response => response.json());
+    assert.ok(ownHistory.orders.some(order => order.id === orderId), "history reflects only verified placed orders");
     await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent === "0", null, { timeout: 10000 });
-    await page.locator("#chat-input").fill("Confirm Order");
+    await page.locator("#chat-input").fill("I confirm");
     await page.locator("#chat-send").click();
     await page.getByText("I haven't created another order.", { exact: false }).waitFor({ timeout: 15000 });
     assert.equal(await page.locator(".chat-tool-row[data-tool-name='place_order']").count(), 1, "repeated approval must not replay placement");
-    await page.getByRole("button", { name: "Track this order" }).last().click();
-    await page.getByText(orderId, { exact: false }).last().waitFor({ timeout: 10000 });
+    await page.locator(`.order-tracking[data-order-id="${orderId}"]`).waitFor({ timeout: 10000 });
+    assert.equal(await page.getByRole("button", { name: "Track this order" }).count(), 0, "tracking starts automatically after verified placement");
     await page.getByRole("button", { name: "Cancel simulated order" }).waitFor({ timeout: 10000 });
     page.once("dialog", dialog => dialog.accept());
     await page.getByRole("button", { name: "Cancel simulated order" }).click();
     await page.getByText("CANCELLED", { exact: true }).waitFor({ timeout: 10000 });
     assert.equal(await page.getByRole("button", { name: "Cancel simulated order" }).count(), 0, "cancelled order must stop offering cancellation");
+
+    const clarificationToken = await syntheticToken();
+    const clarificationConversation = crypto.randomUUID();
+    const clarificationPage = monitorBrowser(await browser.newPage());
+    await clarificationPage.addInitScript(({ tokenValue, conversation, apiOrigin }) => {
+      localStorage.clear(); sessionStorage.clear();
+      localStorage.setItem("genie-token", tokenValue);
+      localStorage.setItem("genie-api", apiOrigin);
+      sessionStorage.setItem("genie-conversation-id", conversation);
+    }, { tokenValue: clarificationToken, conversation: clarificationConversation, apiOrigin: base });
+    await clarificationPage.goto(`${base}/app/?view=genie`);
+    await clarificationPage.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20000 });
+    await clarificationPage.evaluate(() => {
+      const assistantText = "I found two eligible chicken dishes priced at ₹184. Which would you like?";
+      state.chatMessages = [{ role: "user", content: "Find chicken" }, { role: "assistant", content: assistantText }];
+      state.chatRecommendations = [{ arguments: { query: "chicken", max_price: 200 }, dish_ids: ["D0001", "D0002"] }];
+      addChatBubble("I found two eligible chicken dishes priced at ₹184. Which would you like?", "genie");
+    });
+    await clarificationPage.locator("#chat-input").fill("yes");
+    await clarificationPage.locator("#chat-send").click();
+    await clarificationPage.getByText("Which dish would you like me to add?", { exact: false }).waitFor({ timeout: 10000 });
+    assert.equal(await clarificationPage.evaluate(() => window.genieLastChatMetrics?.tool_calls), 0, "ambiguous yes must call no tools and make no cart mutation");
+    assert.equal(await clarificationPage.locator(".chat-tool-row").count(), 0);
+    const otherUserHistory = await fetch(`${base}/api/orders`, { headers: { ...headers, Authorization: `Bearer ${clarificationToken}`, "X-Genie-Conversation-Id": clarificationConversation } }).then(response => response.json());
+    assert.equal(otherUserHistory.orders.some(order => order.id === orderId), false, "order history is scoped to the authenticated owner");
+    await clarificationPage.close();
 
     const highToken = await syntheticToken();
     const highConversation = crypto.randomUUID();
@@ -192,11 +250,12 @@ async function runInvalidPreviewBrowserCase(browser, record, action, expectedTex
     assert.equal(highPreviewResponse.status, 200);
     assert.equal(highPreview.requires_extra_confirmation, true);
     const highPage = monitorBrowser(await browser.newPage());
-    await highPage.addInitScript(({ tokenValue, conversation }) => {
+    await highPage.addInitScript(({ tokenValue, conversation, apiOrigin }) => {
       localStorage.clear(); sessionStorage.clear();
       localStorage.setItem("genie-token", tokenValue);
+      localStorage.setItem("genie-api", apiOrigin);
       sessionStorage.setItem("genie-conversation-id", conversation);
-    }, { tokenValue: highToken, conversation: highConversation });
+    }, { tokenValue: highToken, conversation: highConversation, apiOrigin: base });
     let highChatRequest = 0;
     await highPage.route("**/api/chat", async route => {
       highChatRequest += 1;

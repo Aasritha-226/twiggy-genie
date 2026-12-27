@@ -41,6 +41,7 @@ async function initializeProfile(isNewSignup = false) {
     const profile = await api("/api/profile");
     state.profile = profile;
     state.profileReady = true;
+    void window.refreshOrderHistory?.();
     fillPreferences(profile);
     setLocationLabels(profile);
     if (typeof window.restoreActiveOrderTracking === "function") await window.restoreActiveOrderTracking(profile.id);

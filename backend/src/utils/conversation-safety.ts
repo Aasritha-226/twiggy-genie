@@ -40,7 +40,9 @@ export function extractPriceRestrictions(text: string): Pick<ExtractedRestrictio
     if (!budgetLanguage.test(context)) continue;
     const amount = Number(match[1].replaceAll(",", ""));
     if (!Number.isFinite(amount) || amount < 1 || amount > 100000) continue;
-    const totalScope = /\b(?:total|overall|order|cart|whole order|spend|budget)\b/i.test(context) && !/\b(?:per[- ]dish|per[- ]item|each dish|each item|single dish)\b/i.test(context);
+    const explicitTotalScope = /\b(?:total|overall|whole order|entire order|cart total|(?:order|cart)\s+budget|spend(?:ing)?\s+(?:limit|budget)|total\s+budget)\b/i.test(context);
+    const explicitDishScope = /\b(?:per[- ]dish|per[- ]item|each dish|each item|single dish|dish price|item price)\b/i.test(context);
+    const totalScope = explicitTotalScope && !explicitDishScope;
     if (totalScope) result.maxOrderTotal = amount;
     else result.maxDishPrice = amount;
   }

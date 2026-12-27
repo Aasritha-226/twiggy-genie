@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { assistantRequestedOrderApproval, assistantRequestedSeparateApproval, chooseBestRatedRecommendation, isBestRatedSelection, isExplicitOrderApproval } from "../utils/order-approval-intent.js";
 
 test("explicit order approvals are narrow and exclude contextual yes responses", () => {
-  for (const phrase of ["yes", "YES.", "confirm order", "place the order", "go ahead"]) assert.equal(isExplicitOrderApproval(phrase), true);
+  for (const phrase of ["yes", "YES.", "confirm order", "place the order", "go ahead", "yes I approve", "I confirm", "I approve this order", "yes, I confirm the preview"]) assert.equal(isExplicitOrderApproval(phrase), true);
   for (const phrase of ["yes the one with the best rating", "yes add it", "looks good", "maybe", "yes, but what is the ETA?"]) assert.equal(isExplicitOrderApproval(phrase), false);
 });
 

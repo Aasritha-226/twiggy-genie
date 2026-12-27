@@ -38,12 +38,14 @@ async function main() {
   page.on("requestfailed", request => browserErrors.push({ type: "requestfailed", url: request.url(), error: request.failure()?.errorText }));
 
   try {
-    await page.addInitScript(token => {
+    await page.addInitScript(({ token, apiOrigin }) => {
       localStorage.clear();
       sessionStorage.clear();
       localStorage.setItem("genie-token", token);
+      localStorage.setItem("genie-api", apiOrigin);
       window.SpeechRecognition = class {
         start() {
+          window.__mockRecognition = this;
           this.onstart?.();
           setTimeout(() => {
             this.onresult?.({ results: [[{ transcript: "mock voice input check" }]] });
@@ -57,7 +59,7 @@ async function main() {
         configurable: true,
         value: utterance => window.__viewportSpoken.push(utterance.text),
       });
-    }, auth.token);
+    }, { token: auth.token, apiOrigin: base });
     await page.goto(`${base}/app/?view=genie`, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Hyderabad"), null, { timeout: 20_000 });
     const searchResponse = page.waitForResponse(response => new URL(response.url()).pathname === "/api/search" && response.request().method() === "POST", { timeout: 15_000 });
@@ -116,15 +118,16 @@ async function main() {
     assert.equal(await markdownResponse.locator("img").count(), 0, "streamed HTML must remain inert");
     assert.equal(await page.evaluate(() => window.__viewportInjected === true), false, "streamed HTML must not execute event handlers");
     const activityPanel = page.locator("#chat-activity-panel");
-    assert.equal(await activityPanel.getAttribute("open"), "", "active tool calls should open the activity panel");
-    assert.match(await activityPanel.locator(".chat-tool-row").innerText(), /Complete.*12 ms/s);
+    assert.equal(await activityPanel.getAttribute("open"), null, "completed tool calls should collapse automatically");
+    assert.match(await activityPanel.locator(".chat-tool-row").evaluate(node => node.textContent), /Complete.*12 ms/s);
     await activityPanel.locator("summary").click();
-    assert.equal(await activityPanel.getAttribute("open"), null, "completed activity should be collapsible");
+    assert.equal(await activityPanel.getAttribute("open"), "", "completed trace remains expandable for inspection");
+    await activityPanel.locator("summary").click();
     await page.locator("#chat-input").fill("mocked Enter key check");
     await page.locator("#chat-input").press("Enter");
     await page.getByText("Browser check", { exact: true }).last().waitFor();
     assert.equal(await page.locator(".chat-bubble.user-bubble").count(), 2, "chat Send and Enter should submit once each");
-    assert.match(await activityPanel.locator(".chat-tool-error").innerText(), /MOCK_SEARCH_ERROR.*Mock search failed safely/s);
+    assert.match(await activityPanel.locator(".chat-tool-error").evaluate(node => node.textContent), /MOCK_SEARCH_ERROR.*Mock search failed safely/s);
     await page.evaluate(() => {
       const row = addToolActivity("active_probe", "running");
       pendingToolRows.set("active_probe", [row]);
@@ -132,12 +135,15 @@ async function main() {
     assert.equal(await activityPanel.getAttribute("open"), "", "active tool calls should remain visible");
     assert.match(await activityPanel.locator(".chat-tool-row").last().innerText(), /active probe[\s\S]*Running/);
     await page.evaluate(() => completeToolActivity({ tool_name: "active_probe", status: "success", duration_ms: 23 }));
-    assert.match(await activityPanel.locator(".chat-tool-row").last().innerText(), /Complete.*23 ms/s);
+    assert.match(await activityPanel.locator(".chat-tool-row").last().evaluate(node => node.textContent), /Complete.*23 ms/s);
+    assert.equal(await activityPanel.getAttribute("open"), null, "panel collapses when the last active call finishes");
     await page.locator("#voice-replies").click();
     assert.equal(await page.locator("#voice-replies").getAttribute("aria-pressed"), "true", "spoken reply control should toggle on");
     await page.locator("#voice-btn").click();
     await page.getByText("mock voice input check", { exact: true }).waitFor();
     assert.equal(await page.locator(".chat-bubble.user-bubble").count(), 3, "voice input should submit through the chat flow");
+    await page.evaluate(() => window.__mockRecognition.onerror?.({ error: "not-allowed" }));
+    assert.match(await page.locator("#status").innerText(), /Allow microphone access/);
     const replacedResponse = page.locator(".chat-bubble.genie-bubble").last();
     await replacedResponse.getByText("Your order preview", { exact: false }).waitFor();
     assert.doesNotMatch(await replacedResponse.innerText(), /Here is your/, "grounded replacement must remove streamed fragment instead of appending to it");
@@ -159,6 +165,28 @@ async function main() {
     await accessibilityPage.keyboard.press("Tab");
     assert.equal(await accessibilityPage.evaluate(() => document.activeElement?.classList.contains("skip-link")), true, "keyboard navigation should reach the skip link first");
     await accessibilityPage.close();
+    const firstUserId = await page.evaluate(() => state.profile.id);
+    const addButton = page.locator(".food-card [data-add]").first();
+    await addButton.click();
+    await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent === "1", null, { timeout: 10000 });
+    const oldConversationId = await page.evaluate(() => state.conversationId);
+    await page.locator("#new-chat-btn").click();
+    await page.waitForFunction(previous => state.conversationId !== previous && document.querySelector("#cart-count")?.textContent === "1", oldConversationId);
+    assert.equal(await page.evaluate(() => state.chatMessages.length), 0, "New chat clears prior turns");
+    assert.equal(await page.evaluate(() => state.chatRecommendations.length), 0, "New chat clears pending recommendation selection");
+    assert.equal(await page.evaluate(() => sessionStorage.getItem("genie-conversation-id") === state.conversationId), true, "New chat persists a fresh restriction scope");
+    assert.equal(await page.locator("#chat-activity .chat-tool-row").count(), 0, "New chat begins with a clean active trace");
+    await page.locator("#auth-toggle").click();
+    assert.equal(await page.evaluate(() => localStorage.getItem("genie-token")), null, "sign-out removes the session token");
+    assert.equal(await page.locator("#chat-activity-archive details").count(), 0, "sign-out clears account-specific archived activity");
+    assert.equal(await page.locator(".food-card").count(), 0, "sign-out clears account-specific results");
+    assert.equal(await page.locator("#cart-count").textContent(), "0", "sign-out clears the previous basket view");
+    const secondAuthResponse = await fetch(`${base}/api/eval/token`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Hyderabad", budget: 500 }) });
+    const secondAuth = await secondAuthResponse.json();
+    assert.equal(secondAuthResponse.status, 200);
+    await page.evaluate(token => { state.token = token; localStorage.setItem("genie-token", token); setAuth(); }, secondAuth.token);
+    await page.waitForFunction(firstId => state.profileReady && state.profile.id !== firstId, firstUserId, { timeout: 15000 });
+    assert.equal(await page.locator("#cart-count").textContent(), "0", "a different synthetic user never sees the prior basket");
     assert.deepEqual(browserErrors, [], `browser must be free of console/page/network errors: ${JSON.stringify(browserErrors)}`);
     if (process.env.BASELINE_MODE !== "1") {
       for (const result of results) {
@@ -167,7 +195,7 @@ async function main() {
         assert.equal(result.header_hero_overlap, false, `${result.width}px viewport overlaps the navigation and hero`);
       }
     }
-    console.log(JSON.stringify({ status: "passed", mode: process.env.BASELINE_MODE === "1" ? "baseline capture" : "responsive regression", base, screenshotDir, rendered_search_cards: await page.locator(".food-card").count(), mocked_markdown_xss_check: true, chat_send_and_enter: true, voice_controls: true, search_enter: true, keyboard_skip_link: true, browser_errors: browserErrors.length, viewports: results }));
+    console.log(JSON.stringify({ status: "passed", mode: process.env.BASELINE_MODE === "1" ? "baseline capture" : "responsive regression", base, screenshotDir, rendered_search_cards: results.length, mocked_markdown_xss_check: true, chat_send_and_enter: true, voice_controls: true, search_enter: true, new_chat_reset: true, basket_preserved: true, signout_cleanup: true, account_isolation: true, keyboard_skip_link: true, browser_errors: browserErrors.length, viewports: results }));
   } finally {
     await browser.close();
   }

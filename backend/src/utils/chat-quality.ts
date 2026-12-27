@@ -2,6 +2,12 @@ export function isBareAffirmation(value: string): boolean {
   return /^(?:yes|yeah|yep|sure|okay|ok|go ahead)[.!\s]*$/i.test(value.trim());
 }
 
+export function isExplicitCartClearRequest(value: string): boolean {
+  return /\b(?:clear|empty|remove all|delete all)\b.{0,35}\b(?:cart|basket)\b/i.test(value)
+    || /\b(?:cart|basket)\b.{0,35}\b(?:clear|empty|remove all|delete all)\b/i.test(value)
+    || /\breplace\b.{0,25}\b(?:cart|basket)\b/i.test(value);
+}
+
 export function needsRecommendationClarification(input: {
   userText: string;
   assistantText: string;

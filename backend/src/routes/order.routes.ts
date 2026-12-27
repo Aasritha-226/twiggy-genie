@@ -104,6 +104,23 @@ function handleOrderError(
 // POST /api/orders/preview
 // =====================================================
 
+// GET /api/orders — recent orders for the authenticated owner only.
+router.get("/", async (req, res) => {
+    try {
+        const userId = getUserId(req);
+        const { data, error } = await supabase
+            .from("orders")
+            .select("id,status,total_amount,estimated_delivery_minutes,placed_at,restaurant:restaurants(name),order_items(dish_name,quantity)")
+            .eq("user_id", userId)
+            .order("placed_at", { ascending: false })
+            .limit(20);
+        if (error) throw error;
+        res.status(200).json({ orders: data ?? [] });
+    } catch (error) {
+        handleOrderError(error, res);
+    }
+});
+
 router.post("/preview", async (req, res) => {
     try {
         const parsed = previewOrderInputSchema.safeParse(

@@ -178,3 +178,7 @@ try {
 $env:PUBLIC_BASE_URL = 'https://your-service-host'
 npm --prefix .\backend run smoke:public
 ```
+
+## Latest ordering-quality regression (2026-12-27)
+
+The focused browser regression uses mocked assistant SSE turns but real seeded authenticated search, cart, preview, approval, placement, tracking, cancellation, and owner-scoped order history APIs. The prior successful local run verified selection/quantity retention, two ₹184 units under a ₹200 per-dish ceiling and ₹500 total limit, natural “yes I approve” / “I confirm” approvals reusing the active preview without replaying placement, separate high-value approval, tracking/cancellation, and a one-question clarification for an ambiguous “yes” without tool calls. No Gemini calls. A fresh rerun is blocked by local socket `EACCES`; the current run newly verifies the 92/92 unit/build suite and deterministic rendering test only. Fixture-backed assistant turns are not live Gemini verification.

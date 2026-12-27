@@ -4,8 +4,11 @@ const APPROVALS = new Set([
 ]);
 
 export function isExplicitOrderApproval(value: string): boolean {
-  const normalized = value.toLowerCase().trim().replace(/[.!]+$/g, "").replace(/\s+/g, " ");
-  return APPROVALS.has(normalized);
+  const normalized = value.toLowerCase().trim().replace(/[.!]+$/g, "").replace(/\s+/g, " ").replace(/[,;]/g, "");
+  return APPROVALS.has(normalized)
+    || /^(?:yes\s+)?i\s+(?:approve|confirm)(?:\s+(?:this|the)\s+(?:order|preview))?$/.test(normalized)
+    || /^(?:yes|yeah|yep|sure)\s+(?:i\s+)?(?:approve|confirm)(?:\s+(?:this|the)\s+(?:order|preview))?$/.test(normalized)
+    || /^(?:i\s+)?(?:approve|confirm)\s+(?:this|the)\s+(?:order|preview)$/.test(normalized);
 }
 
 export function assistantRequestedOrderApproval(value: string): boolean {

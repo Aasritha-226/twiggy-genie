@@ -13,7 +13,7 @@ import { buildEmptyTurnResponse } from "../utils/chat-response.js";
 import { normalizeChatSearchArguments, stableSearchKey } from "../utils/chat-search.js";
 import { approveGenieOrder } from "../agent/approval.service.js";
 import { assistantRequestedOrderApproval, assistantRequestedSeparateApproval, chooseBestRatedRecommendation, isBestRatedSelection, isExplicitOrderApproval } from "../utils/order-approval-intent.js";
-import { createSingleFlightCallCache, mcpErrorDetails, needsRecommendationClarification, stableToolCallKey } from "../utils/chat-quality.js";
+import { createSingleFlightCallCache, isExplicitCartClearRequest, mcpErrorDetails, needsRecommendationClarification, stableToolCallKey } from "../utils/chat-quality.js";
 
 const router = Router();
 const MAX_MODEL_STEPS = 6;
@@ -264,6 +264,14 @@ router.post("/", requireAuth, limiter, async (req, res) => {
           : remote.name === "add_to_cart"
             ? { ...input, quantity: typeof input.quantity === "number" ? input.quantity : 1 }
           : input;
+        if (remote.name === "clear_cart" && !isExplicitCartClearRequest(latestUserMessage ?? "")) {
+          const reason = "Basket clearing requires an explicit request to clear or replace the basket. No basket change was made.";
+          if (!res.writableEnded && !res.destroyed) {
+            res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: effectiveInput })}\n\n`);
+            res.write(`event: mcp-execution\ndata: ${JSON.stringify({ tool_name: remote.name, arguments: effectiveInput, status: "blocked", error_code: "EXPLICIT_CLEAR_REQUEST_REQUIRED", error: reason, duration_ms: 0 })}\n\n`);
+          }
+          return { error: reason, code: "EXPLICIT_CLEAR_REQUEST_REQUIRED" };
+        }
         const cacheKey = remote.name === "search_restaurants" ? stableSearchKey(effectiveInput) : undefined;
         const cached = cacheKey ? searchCache.get(cacheKey) : undefined;
         if (cached) {
@@ -416,6 +424,14 @@ router.post("/", requireAuth, limiter, async (req, res) => {
         if (typeof finish.finishReason === "string") lastFinishReason = finish.finishReason;
       }
       res.write(`event: ${part.type}\ndata: ${JSON.stringify(part)}\n\n`);
+    }
+    if (placedOrderId) {
+      assistantText = `Your simulated order is placed. Order ID: ${placedOrderId}.`;
+      res.write(`event: text-replace\ndata: ${JSON.stringify({ type: "text-replace", text: assistantText })}\n\n`);
+      res.write(`event: order-approval\ndata: ${JSON.stringify({ status: "placed", order_id: placedOrderId })}\n\n`);
+    } else if (/\b(?:order|order request)\s+(?:has been|is|was)\s+placed\b|\bplaced successfully\b/i.test(assistantText)) {
+      assistantText = "I couldn't verify that an order was placed, so please don't treat it as confirmed. Check the current order status or review the basket before trying again.";
+      res.write(`event: text-replace\ndata: ${JSON.stringify({ type: "text-replace", text: assistantText })}\n\n`);
     }
     const emptyTurnResponse = buildEmptyTurnResponse({ assistantText, hadSearch, everySearchWasEmpty, placeOrderSucceeded, placedOrderId, searchResults: lastSearchResults, addedDish: lastAddedDish, preview: lastPreview });
     if (emptyTurnResponse) {
