@@ -48,7 +48,8 @@ router.post("/signup", authLimiter, async (req, res) => {
       email,
       password,
       options: {
-        data: { full_name }
+        data: { full_name },
+        emailRedirectTo: process.env.APP_PUBLIC_URL || "http://localhost:5000/app/"
       }
     });
 

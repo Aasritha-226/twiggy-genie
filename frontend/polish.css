@@ -76,9 +76,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chat-bubble.is-streaming::after { content: ""; display: inline-block; width: 6px; height: 13px; margin-left: 3px; vertical-align: -2px; background: #769565; animation: genie-caret .8s steps(2, start) infinite; }
 @keyframes genie-caret { to { visibility: hidden; } }
 .chat-error { border-color: #ebd0c9; color: #793e32; background: #fff5f2; }
-.chat-activity { display: flex; min-height: 43px; align-items: center; gap: 7px; overflow-x: auto; padding: 8px 14px; border-top: 1px solid #f0f1ec; border-bottom: 1px solid #f0f1ec; background: #fcfcfa; }
+.chat-activity { display: flex; min-height: 43px; align-items: center; gap: 7px; flex-wrap: wrap; overflow-x: hidden; padding: 8px 14px; border-top: 1px solid #f0f1ec; border-bottom: 1px solid #f0f1ec; background: #fcfcfa; }
 .activity-empty { padding: 4px 3px; color: #7f897d; font-size: 10px; }
-.chat-tool-row { display: flex; min-width: 155px; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #e5e9df; border-radius: 9px; background: #fff; }
+.chat-tool-row { display: flex; min-width: 190px; align-items: center; gap: 7px; padding: 6px 9px; border: 1px solid #e5e9df; border-radius: 9px; background: #fff; }
 .chat-tool-row strong { color: #354438; font-size: 10px; }
 .chat-tool-status, .chat-tool-duration { font-size: 9px; }
 .chat-tool-duration { margin-left: auto; color: #64715f; }
@@ -86,7 +86,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .chat-tool-row.is-success .chat-tool-status { color: #32603b; }
 .chat-tool-row.is-error .chat-tool-status { color: #a04034; }
 .chat-compose { display: flex; min-height: 69px; align-items: center; gap: 9px; padding: 12px 14px; }
-.chat-compose input { height: 43px; border: 1px solid #e2e6dc; border-radius: 11px; padding: 0 13px; font-size: 13px; }
+.chat-compose input { flex: 1 1 auto; min-width: 0; height: 43px; border: 1px solid #e2e6dc; border-radius: 11px; padding: 0 13px; font-size: 13px; }
+.chat-bubble code { border-radius: 4px; padding: 1px 4px; background: #edf1e8; font: .92em ui-monospace, monospace; }
+.button:disabled, .add-button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
 .voice-button, .voice-replies { width: 42px; height: 42px; border-color: #e0e6dc; border-radius: 11px; color: #426347; background: #f5f7f1; font-size: 17px; }
 .voice-button:hover:not(:disabled), .voice-replies:hover { border-color: #b8c9b0; background: #eaf1e5; }
 .voice-replies[aria-pressed="true"] { color: #fff; background: var(--green); }

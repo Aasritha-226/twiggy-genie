@@ -24,3 +24,5 @@ services:
         value: https://twiggy-genie-yc4t.onrender.com
       - key: MCP_SERVER_URL
         value: https://twiggy-genie-yc4t.onrender.com/mcp
+      - key: APP_PUBLIC_URL
+        value: https://twiggy-genie-yc4t.onrender.com/app/

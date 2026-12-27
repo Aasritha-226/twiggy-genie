@@ -25,10 +25,10 @@ function dataOf(result: any): any {
   assertions += 1;
   return result.structuredContent;
 }
-async function freshToken(label: string) {
+async function freshToken(label: string, budget = 100000) {
   const response = await requestJson(`${baseUrl}/api/eval/token`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget: 100000 }),
+    body: JSON.stringify({ diet: "veg", allergens: ["peanut"], city: "Bengaluru", budget }),
   });
   check(response.ok && !!response.data.token, `${label}: created a fresh evaluation account`);
   return response.data.token as string;
@@ -79,6 +79,39 @@ try {
   const search = await stage("search and menu MCP requests", async () => {
     const results = await call(clientA!, "search_restaurants", { limit: 100, sort_by: "price" });
     check(Array.isArray(results.results) && results.results.length > 0, "search tool returned compatible dishes");
+    const shortcutCases = [
+      ["Popular veg", { diet: "veg" }],
+      ["Something spicy", { min_spice_level: 3 }],
+      ["Under ₹300", { max_price: 300 }],
+      ["Fast delivery", { max_eta_minutes: 30, sort_by: "eta" }],
+    ] as const;
+    for (const [label, filters] of shortcutCases) {
+      const response = await requestJson(`${baseUrl}/api/search`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenA}` },
+        body: JSON.stringify({ ...filters, limit: 8 }),
+      });
+      check(response.ok && Array.isArray(response.data.results) && response.data.results.length > 0, `${label} structured filter returns compatible dishes from the real seeded database`);
+      if (label === "Under ₹300") check(response.data.results.every((dish: any) => dish.price <= 300), "under-₹300 shortcut never returns a dish above its ceiling");
+      if (label === "Fast delivery") check(response.data.results.every((dish: any) => dish.eta_minutes <= 30), "fast-delivery shortcut never returns a dish above its ETA ceiling");
+    }
+    const dishSearch = await requestJson(`${baseUrl}/api/search`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ query: "paneer", limit: 8 }),
+    });
+    check(dishSearch.ok && dishSearch.data.results.some((dish: any) => dish.dish_name.toLowerCase().includes("paneer")), "normal dish-name search matches seeded dishes");
+    const cuisine = results.results[0].cuisine;
+    const cuisineSearch = await requestJson(`${baseUrl}/api/search`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenA}` },
+      body: JSON.stringify({ query: cuisine, limit: 8 }),
+    });
+    check(cuisineSearch.ok && cuisineSearch.data.results.some((dish: any) => dish.cuisine.toLowerCase().includes(cuisine.toLowerCase())), "normal cuisine search matches the restaurant cuisine field");
+    const budgetToken = await freshToken("budget-constrained discovery", 250);
+    const withinSavedBudget = await requestJson(`${baseUrl}/api/search`, {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${budgetToken}` },
+      body: JSON.stringify({ max_price: 300, limit: 100 }),
+    });
+    check(withinSavedBudget.ok && withinSavedBudget.data.results.length > 0 && withinSavedBudget.data.results.every((dish: any) => dish.price <= 250) && withinSavedBudget.data.applied_filters.max_price === 250, "saved budget narrows discovery without a broader shortcut or tool filter overriding it");
     const menu = await call(clientA!, "get_menu", { restaurant_id: "R001" });
     check(Array.isArray(menu.dishes) || Array.isArray(menu.menu), "menu tool returned R001 menu");
     return results;
@@ -218,7 +251,7 @@ try {
   });
 
   progress(`fresh-account MCP integration passed ${assertions} assertions; all 12 tools were discovered and exercised.`);
-  progress("Three fresh evaluation accounts and their test order records were intentionally retained.");
+  progress("Four fresh evaluation accounts and their test order records were intentionally retained.");
 } catch (error) {
   progress(`runner stopped: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
   process.exitCode = 1;

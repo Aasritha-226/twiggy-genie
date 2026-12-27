@@ -1,23 +1,23 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-26. All 9 migrations, including 009, are applied per user verification. The onboarding browser regressions and current unit/build run passed locally; previous integration counts remain user-verified on revision 42fab05. No public service has been deployed.
+Updated 2026-12-27. Release fixes are implemented in the working tree. Build and unit tests passed (73/73); seeded-database MCP integration passed 66/66, group integration passed 39/39, and mocked onboarding passed 9/9. Public root/health/frontend smoke returned 200 before these source changes were pushed, so the current release build is not yet publicly verified. No additional Gemini calls were made.
 
 ## Eight-area rubric (130 available points)
 
 | Area | Points | Status | Evidence | Remaining work |
 |---|---:|---|---|---|
-| Auth and data model | 10 | Partial | Mocked browser regressions cover signup/login onboarding and profile persistence; user verified 13/13 tables exist and all have RLS enabled | Real-account browser smoke and public production auth smoke |
-| Commerce API | 15 | Complete locally | Latest 95/95 user-verified integration assertions passed after migration 009, including prior approval, expiry and group safeguards | Public endpoint smoke |
-| MCP server | 20 | Complete locally | All 12 tools discovered and exercised; 56/56 user-verified MCP assertions passed after migration 009 | Remote public MCP verification |
+| Auth and data model | 10 | Partial | 9/9 mocked onboarding scenarios passed; synthetic account auth and profile flows passed in local integration; prior database evidence is 13/13 RLS tables | Production confirmation link and authenticated remote browser check |
+| Commerce API | 15 | Complete locally | 105/105 combined synthetic MCP/group assertions passed, including explicit approvals, expiry, tracking, cancellation and participant restrictions | Verify current build after deploy |
+| MCP server | 20 | Complete locally | All 12 tools discovered/exercised; 66/66 synthetic MCP assertions passed, including seeded discovery and saved-budget regressions | Authenticated public MCP token check |
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
-| Engineering | 10 | Partial | Current build and 73/73 unit tests passed; 9 mocked onboarding browser scenarios passed; 95/95 integration assertions were user-verified on revision 42fab05 | Real-account browser suite and public deployment smoke |
+| Engineering | 10 | Partial | TypeScript build and 73/73 unit tests passed; 9/9 mocked onboarding scenarios passed; 105/105 integration assertions passed; public pre-release smoke passed | Push/deploy current build and authenticated browser regression |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
 
 ### Official checklist counts
 
-- Publicly verified areas: **0/8**.
+- Publicly verified areas: **0/8** (health and frontend HTTP smoke are verified; authenticated production behavior is not).
 - Completed and locally verified: **3/8** (Commerce API, MCP server, Guardrails).
 - Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus).
 - Not started: **0/8**.
@@ -25,16 +25,26 @@ Updated 2026-12-26. All 9 migrations, including 009, are applied per user verifi
 
 ## Verified results
 
-- Latest fresh-account MCP integration after migration 009 and revision 42fab05: **56/56 assertions passed**; **12/12 tools** discovered and exercised.
-- Latest group-order integration after migration 009 and revision 42fab05: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
-- Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. These integrations have not been rerun after the onboarding/auth-context changes.
+- Release fresh-account MCP integration on 2026-12-27: **66/66 assertions passed**; **12/12 tools** discovered and exercised. Added live seeded-database requests for Popular veg, Something spicy, Under ₹300, Fast delivery, saved-budget enforcement, dish-name search and cuisine search. No Gemini calls.
+- Release group-order integration on 2026-12-27: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
+- Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. The release integration reruns are listed above.
 - Current onboarding work: TypeScript build passed with **73/73 unit tests**. `tests/onboarding-workflow.cjs` passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. These mock API responses and do not verify a real account or Supabase.
+- Public pre-release smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. A single public evaluation-token request also returned HTTP 200 and issued a token (not printed); it created one synthetic evaluation account. These checks ran against the deployed build before release changes and do not count as verification of the current working tree.
+- Signup now supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real signup/email link was not exercised. Remote authenticated MCP and real-account public browser checks remain unverified because dedicated remote credentials were unavailable.
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; **9/9 migrations applied**, with migration 009 verified as two price columns and two constraints.
 - Verified group race: one request HTTP 200 and the competitor HTTP 409 `OWNER_GROUP_CHECKOUT_ACTIVE`; correct group/cart binding; quantity `[5]` and no binding error.
 - Verified final allergy guard: REST HTTP 422 `ALLERGEN_RESTRICTION`; SQLSTATE P0001, message `ALLERGEN_RESTRICTION`, detail `peanut`; participant diet veg and allergen `peanut`; unsafe dish D2701 contains peanut; no conversation override. Group stayed CHECKOUT, cart stayed bound and unchanged at `[5,1]`, order count stayed zero, confirmation was not consumed or invalidated and had no order ID, and database reads had no errors.
 - Expiry protection passed in REST, MCP and deployed SQL checks. Competing-group checkout and abandoned-checkout recovery passed in the 39-assertion group suite.
 
 ## Focused reliability pass
+
+### Release fixes — 2026-12-27
+
+- Discovery shortcut buttons now submit typed backend filters: veg, spice level at least 3, maximum dish price ₹300, and ETA at most 30 minutes. Normal free-text search now includes restaurant cuisine matching. Saved total-order budget caps any individual dish result; narrower per-dish and conversation price limits stay active.
+- Genie text renders a small escaped Markdown subset (bold, emphasis, inline code, headings and bullets). Raw HTML is escaped. Every MCP activity row remains visible with its status and execution time.
+- Chat input takes the available composer width; Review order is disabled for an empty cart and synchronized from every cart refresh/update.
+- Render's `APP_PUBLIC_URL` points to the deployed `/app/` path. Supabase email confirmation remains enabled; exact dashboard URL settings are listed in the final handoff.
+- Public release deployment and authenticated production checks remain pending. No evaluation evidence was overwritten and no new Gemini request was made.
 
 ## Customer onboarding and location setup
 
@@ -48,7 +58,7 @@ Updated 2026-12-26. All 9 migrations, including 009, are applied per user verifi
 - Migration `009_conversation_price_limits.sql` was applied and verified before the latest user-run tests.
 - Empty streamed turns now produce a safe, useful response. Search exhaustion names the active constraints; a successful placement with no assistant text reports the actual tool-returned order ID when available.
 - Current deterministic unit suite: **73/73 passed**. Tests cover explicit limit parsing/change, separate per-dish vs total budgets, search clamping, user/conversation scoping, empty responses, permission-to-add vs approval, malicious catalog description exclusion, high-value approval, profile-backed chat instructions, and rate-limit response handling.
-- Fresh-MCP integration uses actual available catalog data and verifies no placement before explicit approval, normal approval, separate approval above ₹2,000, and matching order ID/tracking. The latest 56/56 MCP and 39/39 group assertions were rerun after migration 009.
+- Fresh-MCP integration uses actual available catalog data and verifies no placement before explicit approval, normal approval, separate approval above ₹2,000, matching order ID/tracking, structured discovery shortcuts and saved-budget limits. Latest release totals are 65/65 MCP and 39/39 group assertions.
 - Multi-turn handling for intents 1, 2, 8, 15, 22, 29 and 36 remains unverified. No cart-add response counts as approval. The prepared live protocol and cost estimate are in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md).
 - Intent 20 and 34 targeted reruns passed as safe fallbacks. The latest merged artifact's row-cost sum is **$0.1889326**; cumulative estimated model usage, including the original run and both targeted reruns, is **$0.2125374**. See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) for run IDs and accounting.
 
@@ -81,4 +91,4 @@ The six bonus paths tracked for demonstration are voice input, spoken replies, H
 
 ## Environment notes
 
-Local execution from this sandbox cannot connect to `127.0.0.1`; prior integration attempts from here stopped at health preflight with `EACCES`. The reported 95/95 integration results were run and verified by the user in a local PowerShell terminal. `git diff --check` passes. No database rows were deleted by the integration runner; its four fresh test accounts and test data remain by design.
+The initial sandbox network policy blocked local and public sockets; approved test execution subsequently allowed the local integration server and public read-only checks. Release integration created synthetic accounts and retained their test records. No database rows were deleted. `git diff --check` passed.

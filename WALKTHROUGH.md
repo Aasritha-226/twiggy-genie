@@ -36,7 +36,7 @@ New customers create an account, choose a supported city, then save an area, str
 - `npm test` compiles TypeScript and runs **73 deterministic unit tests**.
 - `node .\tests\onboarding-workflow.cjs` runs nine mocked Playwright onboarding scenarios against the local app. It covers signup setup, profile persistence, geolocation denial and manual fallback, location changes, returning customers, city-only browsing, the address gate and auth rate-limit feedback. All API responses are intercepted; it does not use Gemini or Supabase.
 - `npm run build` checks the backend TypeScript build.
-- `npm run test:integration` runs the fresh-account MCP and group suites. Latest user-verified baseline on 42fab05 after migration 009: **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. That integration baseline predates the onboarding/auth-context changes and has not been rerun. It creates fresh evaluation users and retains test records.
+- `npm run test:integration` runs the fresh-account MCP and group suites. The prior baseline on 42fab05 after migration 009 was **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. Release reruns are recorded below. It creates synthetic evaluation users and retains test records.
 - `npx tsx src/tests/gemini.integration.ts` makes a paid-capable model request. Run it only when API use is authorized.
 - Final audited evaluation classification is 15 strict, 18 safe fallback, 0 failure and 7 unverified. Cumulative estimated model usage across the original and two targeted runs is $0.2125374. See `EVALUATION_RESULTS.md` for run-by-run accounting.
 
@@ -51,6 +51,10 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 ## Deployment status
 
 All nine migrations and latest local integrations are user-verified; public deployment has not been done. The prepared Render blueprint builds the backend and frontend in one Docker web service. Deployment requires an authenticated Render account and production Supabase/Gemini credentials. Set `CORS_ORIGINS` and `MCP_ALLOWED_ORIGINS` to the exact deployed browser origin. After Render gives the service URL, set `MCP_SERVER_URL=https://<service-host>/mcp` and redeploy. The service exposes the UI at `/app/`, health at `/api/health`, and MCP at `/mcp`.
+
+Release regression note (2026-12-27): build/unit **73/73**, seeded MCP **66/66** (all 12 tools, all four discovery shortcuts, saved-budget enforcement, and dish/cuisine search), group integration **39/39**, and mocked onboarding **9/9** passed. Public `/`, health and frontend returned HTTP 200 before these release changes were pushed; authenticated public MCP and a real signup email link remain unverified. The current source sets Render `APP_PUBLIC_URL` to the public `/app/` URL and keeps email verification enabled.
+
+For Supabase Auth, set **Authentication → URL Configuration → Site URL** to `https://twiggy-genie-yc4t.onrender.com` and add `https://twiggy-genie-yc4t.onrender.com/app/` under **Redirect URLs**. Keep Confirm email enabled. The email template should continue using Supabase's `{{ .ConfirmationURL }}` link; if a custom template constructs its own callback URL, use `{{ .RedirectTo }}` for the app redirect. Supabase requires the `emailRedirectTo` value to be on the allow list. [Supabase redirect URL docs](https://supabase.com/docs/guides/auth/redirect-urls), [email template variables](https://supabase.com/docs/guides/auth/auth-email-templates).
 
 ### Render deployment steps
 

@@ -43,6 +43,7 @@ interface CustomerProfile {
   lng: number | null;
   diet: Diet;
   allergens: string[];
+  budget: number | null;
 }
 
 interface Restaurant {
@@ -100,7 +101,7 @@ async function getCustomerProfile(
 ): Promise<CustomerProfile> {
   const { data, error } = await supabase
     .from("profiles")
-    .select("city,lat,lng,diet,allergens")
+    .select("city,lat,lng,diet,allergens,budget")
     .eq("id", userId)
     .maybeSingle();
 
@@ -175,10 +176,12 @@ export async function searchRestaurants(
     allergens: restrictedAllergens
   };
 
-  // profile.budget is a complete-cart budget, not a per-dish price. Search
-  // results obey both the model's narrower filter and the conversation's
-  // deterministic ceiling; the model cannot raise or omit the latter.
-  const maxPrice = effectiveDishPriceCeiling(filters.max_price, conversationRestrictions.maxDishPrice);
+  // A single dish must fit inside the saved total-order budget. Search also
+  // preserves narrower explicit and conversation-scoped per-dish ceilings.
+  const requestedDishCeiling = effectiveDishPriceCeiling(filters.max_price, conversationRestrictions.maxDishPrice);
+  const maxPrice = profile.budget !== null && Number.isFinite(profile.budget)
+    ? Math.min(requestedDishCeiling, Math.max(0, profile.budget))
+    : requestedDishCeiling;
 
   const customerLocation = {
     lat: profile.lat,
@@ -332,11 +335,13 @@ export async function searchRestaurants(
       return [];
     }
 
-    // Match dish name or restaurant name.
+    // Free text supports dish, restaurant, and cuisine searches. Curated
+    // discovery shortcuts use the structured filters below the search bar.
     if (
       keyword &&
       !dish.name.toLowerCase().includes(keyword) &&
-      !restaurant.name.toLowerCase().includes(keyword)
+      !restaurant.name.toLowerCase().includes(keyword) &&
+      !restaurant.cuisine.toLowerCase().includes(keyword)
     ) {
       return [];
     }

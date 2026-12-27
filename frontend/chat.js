@@ -1,5 +1,20 @@
 const pendingToolRows = new Map();
 
+function renderSafeMarkdown(node, source) {
+  // Escape every source character before adding a deliberately small set of
+  // formatting tags. Raw HTML and link destinations are never interpreted.
+  const escaped = String(source).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+  node.innerHTML = escaped
+    .replace(/^### (.+)$/gm, "<strong>$1</strong>")
+    .replace(/^## (.+)$/gm, "<strong>$1</strong>")
+    .replace(/^# (.+)$/gm, "<strong>$1</strong>")
+    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+    .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+    .replace(/^\s*[-*] (.+)$/gm, "• $1")
+    .replace(/\n/g, "<br>");
+}
+
 function addChatBubble(text, who = "genie") {
   const node = document.createElement("div");
   node.className = "chat-bubble " + (who === "user" ? "user-bubble" : "genie-bubble");
@@ -25,8 +40,7 @@ function addToolActivity(name, status = "running", duration = null) {
   const activity = $("chat-activity");
   activity.querySelector(".activity-empty")?.remove();
   activity.appendChild(row);
-  while (activity.children.length > 8) activity.firstElementChild.remove();
-  activity.scrollLeft = activity.scrollWidth;
+  activity.scrollTop = activity.scrollHeight;
   return row;
 }
 
@@ -60,6 +74,7 @@ async function sendChat() {
   const answer = addChatBubble("", "genie");
   answer.classList.add("is-streaming");
   let buffer = "";
+  let answerText = "";
   try {
     const response = await fetch(apiBase + "/api/chat", {
       method: "POST",
@@ -85,7 +100,8 @@ async function sendChat() {
         let part;
         try { part = JSON.parse(raw); } catch { continue; }
         if (kind === "text-delta") {
-          answer.textContent += part.text ?? part.delta ?? "";
+          answerText += part.text ?? part.delta ?? "";
+          renderSafeMarkdown(answer, answerText);
           $("chat-history").scrollTop = $("chat-history").scrollHeight;
         } else if (kind === "mcp-start") {
           const name = part.tool_name || "mcp_tool";
@@ -100,9 +116,9 @@ async function sendChat() {
       }
     }
     answer.classList.remove("is-streaming");
-    if (answer.textContent) {
-      state.chatMessages.push({ role: "assistant", content: answer.textContent });
-      if (window.genieVoiceOutput && "speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(answer.textContent));
+    if (answerText) {
+      state.chatMessages.push({ role: "assistant", content: answerText });
+      if (window.genieVoiceOutput && "speechSynthesis" in window) window.speechSynthesis.speak(new SpeechSynthesisUtterance(answerText));
     } else answer.remove();
   } catch (error) {
     answer.classList.remove("is-streaming");

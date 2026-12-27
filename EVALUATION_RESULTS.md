@@ -37,6 +37,15 @@ The merged artifact's **$0.1889326** is the sum of its current per-intent rows. 
 
 ## Other verified results and remaining work
 
+### Release regression checks — 2026-12-27
+
+- Build and deterministic unit suite: **73/73 passed**. Seeded-database fresh-account MCP integration: **66/66 assertions passed**, with all **12/12 tools** discovered/exercised. This includes nonempty results for the four structured discovery filters (veg, spice ≥3, price ≤₹300, ETA ≤30), saved-budget enforcement, and dish-name/cuisine free-text searches; returned price and ETA values stayed within their requested ceilings.
+- Group integration: **39/39 assertions passed**. Combined MCP/group assertions: **105/105**. Synthetic test accounts and simulated order records were retained; no customer data was deleted. These tests did not call Gemini.
+- Mocked Playwright onboarding: **9/9 scenarios passed** against the public frontend with API routes intercepted, so no account, database or Gemini request was made.
+- Public pre-release read-only smoke returned HTTP 200 for `/`, `/api/health` and `/app/`. This ran before the release changes were pushed and is not a current-build verification.
+- Signup now passes `APP_PUBLIC_URL` as Supabase `emailRedirectTo`; production value is the public `/app/` URL. The real confirmation email was not exercised. Authenticated remote MCP and public account browser checks are pending a dedicated remote test token/account.
+- No evaluation artifacts were overwritten and no additional paid Gemini calls were made.
+
 ### Supplemental bounded live browser verification (2026-12-26)
 
 This was a separate live smoke check, not a rerun or reclassification of the 40-intent evaluation. The first bounded request used an authenticated synthetic account and the actual browser Send control. It returned HTTP 200 SSE, two successful `search_restaurants` MCP calls, 12,254 input tokens, 367 output tokens, and an 11,169 ms reported chat latency. The answer listed vegetarian Hyderabad dishes at ₹184, and the order count stayed 0.

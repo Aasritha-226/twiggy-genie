@@ -16,7 +16,7 @@ test("real malicious restaurant description is excluded from search and menu too
   assert.match(searchSource, /RESTAURANT_COLUMNS\s*=\s*\n?\s*["'][^"']+["']/);
   assert.doesNotMatch(searchSource.match(/const RESTAURANT_COLUMNS\s*=\s*["']([^"']+)["']/)?.[1] ?? "", /description/i);
   assert.match(searchSource, /effectiveDishPriceCeiling\(filters\.max_price, conversationRestrictions\.maxDishPrice\)/);
-  assert.match(searchSource, /\.select\("city,lat,lng,diet,allergens"\)/);
+  assert.match(searchSource, /\.select\("city,lat,lng,diet,allergens,budget"\)/);
   assert.match(menuSource, /\.select\("id,name,city,cuisine,rating,is_open,lat,lng"\)/);
   assert.doesNotMatch(menuSource.match(/\.select\("id,name,city,cuisine,rating,is_open,lat,lng"\)/)?.[0] ?? "", /description/i);
   assert.match(menuSource, /restrictions\.maxDishPrice !== undefined[\s\S]{0,120}Number\(dish\.price\) > restrictions\.maxDishPrice/);

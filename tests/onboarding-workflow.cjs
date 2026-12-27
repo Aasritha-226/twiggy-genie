@@ -19,8 +19,9 @@ function emptyProfile(overrides = {}) {
   };
 }
 
-async function mockApi(page, startingProfile) {
+async function mockApi(page, startingProfile, startingCart = { items: [], item_count: 0, total_amount: 0 }) {
   let profile = structuredClone(startingProfile);
+  const cart = structuredClone(startingCart);
   const calls = [];
   await page.route("**/api/**", async route => {
     const request = route.request();
@@ -37,7 +38,7 @@ async function mockApi(page, startingProfile) {
       return json(200, { message: "Profile updated successfully", profile });
     }
     if (url.pathname === "/api/search" && request.method() === "POST") return json(200, { count: 0, results: [] });
-    if (url.pathname === "/api/cart" && request.method() === "GET") return json(200, { items: [], item_count: 0, total_amount: 0 });
+    if (url.pathname === "/api/cart" && request.method() === "GET") return json(200, cart);
     return json(404, { error: "Unexpected test API request", code: "UNEXPECTED_TEST_REQUEST" });
   });
   return { calls, getProfile: () => profile };
@@ -68,6 +69,7 @@ async function setAuthState(page, token = null) {
       });
     });
     await signupPage.goto(`${base}/app/`);
+    assert.equal(await signupPage.locator("#preview-btn").isDisabled(), true, "an empty basket keeps order review disabled");
     await signupPage.getByRole("button", { name: "Sign in", exact: true }).click();
     await signupPage.getByRole("button", { name: "Close sign in dialog", exact: true }).click();
     await signupPage.locator("#auth-dialog").waitFor({ state: "hidden" });
@@ -155,11 +157,12 @@ async function setAuthState(page, token = null) {
 
     stage = "city-only browsing and delivery-address checkout guard";
     const cityPage = await context.newPage();
-    const cityMock = await mockApi(cityPage, emptyProfile({ city: "Mumbai", lat: 19.076, lng: 72.8777 }));
+    const cityMock = await mockApi(cityPage, emptyProfile({ city: "Mumbai", lat: 19.076, lng: 72.8777 }), { items: [{ dish_id: "D-test", dish_name: "Mock dosa", quantity: 1, unit_price: 120, line_total: 120 }], item_count: 1, total_amount: 120 });
     await setAuthState(cityPage, "mock-city-only-token");
     await cityPage.goto(`${base}/app/`);
     await cityPage.waitForFunction(() => document.querySelector("#city-label")?.textContent.includes("Add address before checkout"));
     assert.equal(await cityPage.locator("#onboarding-dialog").isVisible(), false);
+    assert.equal(await cityPage.locator("#preview-btn").isDisabled(), false, "a nonempty mocked basket enables order review");
     await cityPage.locator("#query").fill("vegetarian food");
     await cityPage.locator("#search-btn").click();
     await cityPage.waitForFunction(() => document.querySelector("#status")?.textContent.includes("No matching dishes"));
