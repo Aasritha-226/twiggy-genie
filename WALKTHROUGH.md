@@ -78,6 +78,18 @@ Commit **f0aa256** is pushed to GitHub `main` and deployed on Render. Cache-bust
 
 ## Competition submission details
 
+### Final M1–M6/G1–G3 audit
+
+The repository has no copy of the official competition brief, so this section records the project’s documented requirement names and current evidence rather than claiming a verbatim brief audit. The current status and eight-area counts are in `PROGRESS.md`.
+
+- Production health returned `healthy`, database `connected`, 120 restaurants and 3,000 dishes; `/app/` served the current Basket budget notice.
+- A newly created synthetic account used the installed official MCP SDK against the public Streamable HTTP endpoint and discovered **12/12 tools**.
+- A separate authenticated, read-only production search returned 30 dishes and 0 violations for saved vegetarian, peanut-allergy, Hyderabad and ₹250 budget restrictions even though the request asked for up to ₹300.
+- G1 streaming/tool trace is covered by accepted browser evidence. G2 is missing: saved profile preferences are used, but past orders are not loaded into chat context. G3 is missing: the tracking panel polls; order-tracking changes are not pushed to chat over SSE/WebSocket.
+- There is no shared demo login. Use an inbox-controlled address and complete the confirmation email before signing in. Synthetic evaluation accounts are pre-confirmed and do not prove the real email flow.
+- Evaluation audit: 15 strict successes, 18 safe fallbacks, 0 audited failures, 7 unverified intents; 0 recorded constraint violations; 2.25 average tool calls; 21.21 seconds average latency; $0.1889326 artifact row-sum estimated cost and $0.2125374 cumulative estimated evaluation cost. Seven unverified intents: 1, 2, 8, 15, 22, 29 and 36.
+- A complete public guardrail run for allergen, diet, budget, closed restaurant, injection, confirmation expiry and replay is not recorded. Existing production checks cover saved restrictions, order ownership/approval, expiry/replay, but not every listed adversarial case.
+
 Public app: https://twiggy-genie-yc4t.onrender.com/app/  
 Authenticated MCP: https://twiggy-genie-yc4t.onrender.com/mcp  
 Source: https://github.com/Aasritha-226/twiggy-genie

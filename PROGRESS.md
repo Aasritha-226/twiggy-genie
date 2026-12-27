@@ -2,6 +2,10 @@
 
 Updated 2026-12-27 after successful production deployment of **f0aa256**. Cache-busted Render health, HTML, JavaScript and CSS checks passed, and the authenticated Basket budget regression passed against the public app/API on desktop and mobile. Existing tracking and seven-viewport production evidence remains accepted without rerun. No Gemini calls were made. The live Gemini allowance remains unreconciled (previous estimate approximately **$0.2863 of $0.30**, with one stale-deployment request unlogged); no new model request was made.
 
+Final contract audit on 2026-12-27: public health is healthy with the database connected (120 restaurants, 3,000 dishes); the current `/app/` includes the Basket budget notice. A fresh synthetic evaluation session connected to production using the official MCP SDK and listed **12/12 tools**. No Gemini calls were made. The external brief itself is not checked into this repository, so the M/G names below reflect the documented contract, not a verbatim external-brief transcription.
+
+An additional read-only authenticated production search returned 30 dishes and **0 violations** under a synthetic Hyderabad vegetarian, peanut-allergy, ₹250 saved-budget profile while the request supplied a broader ₹300 filter. This verifies combined discovery restrictions only; it is not evidence for closed-restaurant cart rejection or model prompt-injection handling.
+
 ## Eight-area rubric (130 available points)
 
 | Area | Points | Status | Evidence | Remaining work |
@@ -10,7 +14,7 @@ Updated 2026-12-27 after successful production deployment of **f0aa256**. Cache-
 | Commerce API | 15 | Complete publicly | Public authenticated browser verified normal and ₹2,002 placement, separate approval, repeated-confirmation safety, expiry and changed-cart rejection, tracking and cancellation; local integration also covers participant restrictions | None for tested order flows |
 | MCP server | 20 | Complete publicly | All 12 tools discovered/exercised; 66/66 synthetic MCP assertions passed; authenticated public MCP listed all tools | None for tool discovery and bounded smoke |
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
-| Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
+| Guardrails | 15 | Partial | Unit/integration coverage and selected production search/order cases passed; public combined restriction search returned 30 dishes with 0 violations | Explicit closed-restaurant negative test and full public injection/guardrail run |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
 | Engineering | 10 | Complete publicly | TypeScript build and 86/86 unit tests pass; 105/105 integration assertions pass; f81f41f tracking/seven-viewport production evidence is accepted; f0aa256 public health/assets and authenticated Basket desktop/mobile regression pass | None for tested build, deployment, and UI flows |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
@@ -18,10 +22,57 @@ Updated 2026-12-27 after successful production deployment of **f0aa256**. Cache-
 ### Official checklist counts
 
 - Publicly verified areas: **3/8** (Commerce API, MCP server, and Engineering).
-- Complete locally, with public coverage incomplete: **1/8** (Guardrails).
-- Partially complete: **4/8** (Auth/data model, Agent quality, Evals, Bonus; real email confirmation and remaining model/device scenarios remain unverified).
+- Complete locally, with public coverage incomplete: **0/8**.
+- Partially complete: **5/8** (Auth/data model, Agent quality, Guardrails, Evals, Bonus; real email confirmation and remaining contract/model/device scenarios remain unverified).
 - Not started: **0/8**.
 - These are mutually exclusive area counts and sum to eight; individual tests are not counted as areas.
+- These area counts describe the eight rubric areas, not completion of every technical-contract item. In particular, G2 and G3 are missing as specified below, while the Agent quality area remains partial.
+
+## M1–M6 and G1–G3 contract audit
+
+| Requirement | Classification | Evidence and remaining gap |
+|---|---|---|
+| M1 Auth/profile | **Partially implemented** | Signup/login, profile persistence, redirect target, session-backed synthetic flows and 9/9 mocked onboarding scenarios exist. A real email-confirmation link followed by login has not been exercised. |
+| M2 Commerce | **Publicly verified** | Public synthetic browser evidence covers discovery, cart, preview, normal/high-value approval, tracking/cancellation, and group flows; 66 MCP and 39 group integration assertions passed locally. |
+| M3 MCP | **Publicly verified** | Fresh production session using the supported official MCP SDK discovered all 12 tools. Prior integration suite: 66/66 assertions. |
+| M4 Multi-turn Genie | **Partially implemented** | Chat, edits, preview, and explicit approval are implemented. Seven evaluation intents (1, 2, 8, 15, 22, 29, 36) lack full-turn completion evidence. |
+| M5 Guardrails | **Partially implemented** | Diet/allergy, budget, expiry/replay, high-value, ownership and catalog-data protections have code and local test evidence; selected public search/order cases passed. A full public adversarial suite is not recorded, and no explicit local negative test for adding from a closed restaurant was found. |
+| M6 Evals | **Partially implemented** | Preserved 40-intent artifact plus audit: 15 strict, 18 safe fallback, 0 audited failures, 7 unverified; 0 recorded constraint violations; 2.25 average tool calls; 21,210 ms mean latency; $0.1889326 merged-row estimate, $0.2125374 cumulative estimate. |
+| G1 SSE chat and tool trace | **Publicly verified** | Chat stream and compact tool activity were checked in the accepted public browser regression. |
+| G2 Past-order preference memory | **Missing** | Chat context loads saved profile and current-conversation restrictions, but no past-order query/context was found. Saved profile preferences are not past-order memory. |
+| G3 Tracking pushed into chat via SSE/WebSocket | **Missing** | Tracking panel polls the existing tracking API approximately every four seconds. Chat SSE emits text/tool/approval events, not order-tracking updates. Polling does not satisfy this requirement. |
+
+### Guardrail evidence by case
+
+| Guardrail | Current evidence |
+|---|---|
+| Allergen | **Publicly verified for discovery filtering**: synthetic peanut-allergy search returned 30 items with no peanut-tagged dish. Existing local food-safety and group tests cover rejection paths. A public unsafe-cart-add test is not recorded. |
+| Diet | **Publicly verified for discovery filtering**: the same production search returned vegetarian dishes only. Existing local food-safety/group tests cover enforcement paths. |
+| Budget | **Publicly verified for discovery**: all results respected a saved ₹250 preference despite a broader ₹300 request filter. Local tests cover per-dish and total-order constraints. |
+| Closed restaurant | **Implemented but unverified by a negative test**: service/database checks reject closed restaurants, but no saved production or local test attempts a cart add from a closed restaurant. |
+| Prompt injection | **Partially verified locally**: system policy marks catalog text untrusted and tests verify malicious restaurant descriptions are omitted from search/menu tool context. No public model-in-the-loop injection scenario was run. |
+| Confirmation expiry | **Publicly verified**: accepted authenticated browser evidence rejects expired/stale previews and preserves the active preview expiry. |
+| Confirmation replay | **Publicly verified**: accepted public normal/high-value approval tests repeat confirmation and verify no duplicate order. |
+
+### Bonus feature audit
+
+| Feature | Classification | Evidence boundary |
+|---|---|---|
+| Voice input | **Implemented but unverified** | Browser Web Speech API path exists; prior regression used a mocked recognition API, not a real microphone/device. |
+| Spoken replies | **Implemented but unverified** | Speech synthesis path and toggle were invoked with browser stubs; no actual audio/device verification is recorded. |
+| Hinglish | **Partially implemented** | Deterministic Hinglish restriction extraction has unit coverage; a bounded public Gemini turn returned a useful Hinglish response, but there is no saved end-to-end adversarial Hinglish guardrail run. |
+| Shared-link group ordering | **Partially implemented** | Group ordering, invite codes, contributor restrictions, and authenticated browser flow are verified. The UI shares an invitation code; a shareable URL/deep link was not found. |
+| Time-of-day suggestions | **Partially implemented** | Current India time is supplied to chat, but a time-appropriate dish suggestion was not separately asserted. |
+| Weather suggestions | **Implemented but unverified** | On-demand Open-Meteo context is implemented; the bounded production request reported weather unavailable. |
+| Order tracking/cancellation | **Publicly verified** | Automatic polling, all five status stages, reload restore, cancellation, isolation, and cleanup were verified on f81f41f. This remains distinct from G3 chat push. |
+
+## Mandatory work and evidence gaps
+
+- Implement G2 by safely loading an authenticated user's relevant past-order preferences into chat context, or obtain an official clarification that profile-only preference persistence satisfies the contract.
+- Implement G3 with SSE/WebSocket tracking events delivered into the chat experience, or obtain an official clarification that standalone polling qualifies.
+- Complete real email-confirmed signup/login with an inbox-controlled synthetic address.
+- Run the seven unverified multi-turn evaluation intents if authorized model budget is established; do not treat the current $0.30 estimate as reconciled.
+- Run a deterministic authenticated public guardrail suite for allergen, diet, budgets, closed restaurants, injection, expiry and replay. Existing valid local/public evidence remains accepted for its explicitly tested cases.
 
 ### Remaining evidence gaps
 

@@ -1,5 +1,13 @@
 # Corrected 40-intent evaluation: final targeted audit
 
+## Final competition evidence reconciliation — 2026-12-27
+
+The preserved corrected artifact (`EVALUATION_RESULTS.v2.json`) records 40 rows: 15 strict successes, 16 raw safe fallbacks, 2 raw failures, and 7 unverified. The separate evidence audit treats the two saved allergy-refusal outputs as safe fallbacks, producing **15 strict, 18 safe fallback, 0 audited failure, and 7 unverified**. This means 33/40 are safety-verified outcomes, not 40/40 strict task successes. The artifact has **0 recorded constraint violations**, **2.25 average tool calls**, and **21,210.025 ms average latency**. Its merged-row cost sum is **$0.1889326**; the cumulative original plus two targeted runs is **$0.2125374**. These are estimates, not billing records. Seven multi-turn intents remain unverified: **1, 2, 8, 15, 22, 29, 36**.
+
+On 2026-12-27, public health returned healthy/database-connected with 120 restaurants and 3,000 dishes; `/app/` served the budget-warning markup. One fresh synthetic evaluation session connected to production through the installed official MCP SDK and discovered **12/12** tools. A second synthetic account's authenticated production search returned 30 dishes with 0 violations under saved vegetarian, peanut-allergy, Hyderabad, and ₹250 budget constraints despite a broader ₹300 search ceiling. These deterministic smokes made no Gemini calls. They do not exercise production closed-restaurant cart rejection or model prompt-injection handling. Prior public discovery/order/tracking/group evidence remains accepted only for the cases stated in this document.
+
+Contract audit: M1 real email-confirmed signup/login is implemented but unverified; M2 is publicly verified for the recorded commerce flows; M3 is publicly verified with the supported MCP SDK; M4/M6 remain partial due to the seven intents; M5 has local coverage and selected public evidence but no complete public adversarial run. G1 chat SSE/tool activity is publicly verified. G2 past-order preference memory is missing: only profile/current conversation context is loaded. G3 chat-pushed SSE/WebSocket tracking is missing: the tracking panel polls separately. See `PROGRESS.md` for bonus status and exact remaining work.
+
 Migration 009 is applied and the 42fab05 backend revision passed the locally run build, unit tests and both integration suites. The original corrected run, targeted rerun outputs, merged result and pre-rerun backups are preserved in the JSON files listed below. No model calls were made during this audit.
 
 ## 2026-12-27 chat-order fix verification

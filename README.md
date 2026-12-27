@@ -18,6 +18,28 @@ The production frontend uses its own page origin for API requests and ignores st
 
 Open the [Twiggy Genie app](https://twiggy-genie-yc4t.onrender.com/app/) and create an account or sign in. Email confirmation remains enabled; follow the confirmation email and then sign in. Save a supported city, delivery address and preferences before reviewing an order. Orders are simulated; no payment or real delivery occurs. The [authenticated MCP endpoint](https://twiggy-genie-yc4t.onrender.com/mcp) requires a valid bearer token.
 
+There are no shared demo credentials. Use an email inbox you can access to complete signup confirmation. Automated evaluation tokens are synthetic, pre-confirmed accounts and do not demonstrate the email-confirmation flow.
+
+## Competition contract audit
+
+The repository does not contain the original competition brief file. This status is based on the M1–M6 and G1–G3 requirements recorded in the project evidence and current source; it should not be read as a verbatim copy of the external brief.
+
+| Requirement | Current evidence and status |
+|---|---|
+| M1 — Authentication and profile | Signup/login, profile persistence, onboarding, and redirect configuration are implemented. Mocked onboarding passed 9/9; synthetic authenticated public flows passed. Real email confirmation followed by login is **implemented but unverified**. |
+| M2 — Commerce API | Discovery, cart, preview, approvals, simulated placement, tracking, cancellation, and group commerce are implemented. Public synthetic browser evidence covers normal/high-value approval, expiry/replay, tracking/cancellation, discovery, and groups. |
+| M3 — MCP server | Public authenticated Streamable HTTP MCP was checked with the installed official MCP SDK client: **12/12 tools discovered**. Prior integration evidence has 66/66 MCP assertions. |
+| M4 — Multi-turn Genie | Streaming chat, edits, preview, approval, and safe order placement are implemented. The corrected 40-intent artifact has 15 strict successes, 18 safe fallbacks, 0 audited constraint violations, and 7 intents without complete verification. |
+| M5 — Guardrails | Diet, allergy, price, ownership, expiry, replay, high-value approval, and untrusted catalog-data protections exist. A fresh production profile search checked saved vegetarian, peanut-allergy, Hyderabad, and ₹250 budget restrictions across 30 dishes with 0 violations. Prior public order evidence covers approval, expiry/replay and ownership. A complete public adversarial run including closed-restaurant cart rejection and model injection is not recorded. |
+| M6 — Evaluation | Evaluation artifacts report task classifications, constraint violations, tool calls, latency, and estimated cost. See the measured summary below; seven multi-turn intents remain unverified. |
+| G1 — Streaming and tool activity | Chat uses SSE and the public responsive regression checked streamed output and visible MCP activity. **Publicly verified.** |
+| G2 — Preference memory from past orders | Chat receives saved profile preferences, but the chat route does not load past orders as preference memory. **Missing.** |
+| G3 — Tracking pushed into chat over SSE/WebSocket | Active order status uses 4-second API polling in the tracking panel. The chat SSE stream does not push tracking updates. **Missing as specified; polling is not G3 completion.** |
+
+### Evaluation metrics
+
+The preserved corrected 40-intent artifact has 15 strict successes, 16 raw safe fallbacks, 2 raw failures, and 7 unverified rows. The evidence audit reclassified the two saved allergy refusals as safe fallbacks, yielding **15 strict successes, 18 safe fallbacks, 0 audited failures, and 7 unverified**. That is 33/40 safety-verified outcomes; it is not 40/40 strict task success. The artifact records **0 constraint violations**, **2.25 average tool calls**, **21,210 ms average latency** (about 21.2 seconds), and **$0.1889326 row-sum estimated cost**. Cumulative estimated cost for the original run and the two targeted reruns is **$0.2125374**. The seven unverified multi-turn intents are 1, 2, 8, 15, 22, 29, and 36. Values are evaluation estimates, not provider billing. See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) for accounting and evidence boundaries.
+
 ## Product flows
 
 Sign in, save city/address/diet/allergies/budget, search real dataset dishes, inspect dietary and allergen metadata, add to the cart, and review the actual order preview. The custom approval dialog records explicit approval; orders above ₹2,000 require a separate second approval. Order progress is simulated and comes from the database tracking endpoint.
