@@ -50,7 +50,7 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-Commit **f81f41f** is pushed to GitHub `main` and deployed on Render. Production `/api/health` returns healthy with the database connected (120 restaurants, 3,000 dishes). The live app and authenticated MCP routes remain `/app/` and `/mcp`.
+Commit **e60a3ac** is pushed to GitHub `main`. Production was still serving **f81f41f** at the last cache-busted check, so a manual Render deployment of e60a3ac is required before its Basket budget notice is public. The existing production `/api/health` is healthy with the database connected (120 restaurants, 3,000 dishes). The app and authenticated MCP routes remain `/app/` and `/mcp`.
 
 ### Latest local UI verification (cfc3b40)
 
@@ -69,6 +69,12 @@ Commit **f81f41f** is pushed to GitHub `main` and deployed on Render. Production
 - Tool activity assertions verified that active calls stay visible, completed calls can be collapsed, and names, status, duration, and errors remain visible. Tracking assertions verified both the real-world estimate and the approximately 90-second demo timing note.
 - The regression initially failed because its test setup erased localStorage on every page reload and retained an obsolete native-dialog listener. Both test-harness issues were corrected; the app did not require another product change. The local API endpoint was unreachable from this workspace, so the same test was run successfully against the deployed Render API using synthetic accounts.
 - No Gemini calls were made and no changes were made to backend, database, APIs, MCP contracts, security rules, or business logic for this verification.
+
+### Basket budget notice (e60a3ac, locally verified)
+
+- The Basket panel shows the saved preferred budget below Total and above Review order, with a distinct conversation-specific order-limit warning when the backend reports `ORDER_BUDGET_LIMIT`. The profile preference and conversation order limit remain separate.
+- An authenticated synthetic browser test used live local cart/profile APIs and mocked only the checkout/search errors. At 1440×900 and 390×844, it verified warning placement, saved-budget updates, conversation-warning clearing when the cart came under its limit, and discovery errors staying in the discovery status. Browser errors: **0**; no Gemini calls. Desktop/mobile screenshots are in `%TEMP%\twiggy-budget-warning`.
+- e60a3ac was not present in the public bundle at the final check. Public verification of this new notice remains pending the manual Render deployment.
 
 ## Competition submission details
 
