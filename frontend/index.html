@@ -38,7 +38,7 @@
           <section class="chat-card" aria-label="Chat with Genie">
             <div class="chat-head"><span class="genie-avatar" aria-hidden="true">g</span><div class="chat-heading"><strong>Ask Genie</strong><small>Menu recommendations matched to your preferences</small></div><span id="chat-state" class="online-tag" role="status">● Ready</span></div>
             <div id="chat-history" class="chat-history" aria-live="polite" aria-relevant="additions text"><div class="chat-bubble genie-bubble">Tell me a dish, cuisine or craving. I’ll check available menu matches.</div></div>
-            <div id="chat-activity" class="chat-activity" aria-label="Current tool activity" aria-live="polite"><span class="activity-empty">Tool activity and timings appear here while Genie works.</span></div>
+            <details id="chat-activity-panel" class="tool-activity-panel"><summary><span>Tool activity</span><span id="tool-activity-summary" role="status">No calls yet</span></summary><div id="chat-activity" class="chat-activity" aria-label="Tool activity"></div></details>
             <div class="chat-compose"><button id="voice-btn" class="voice-button" type="button" title="Speak your order" aria-label="Speak your order">🎙</button><label class="visually-hidden" for="chat-input">Ask Genie for food ideas</label><input id="chat-input" type="text" placeholder="Message Genie…" autocomplete="off"><button id="voice-replies" class="voice-replies" type="button" title="Turn spoken replies on" aria-label="Toggle spoken replies" aria-pressed="false">🔈</button><button id="chat-send" class="button button-green" type="button">Send <span aria-hidden="true">↗</span></button></div>
           </section>
 

@@ -62,8 +62,7 @@ $("approval-cancel-secondary").onclick = cancelApproval;
 window.finishOrder = async result => {
   const order = result.data;
   if (!order?.order_id) throw new Error("Approval completed, but the order result was missing.");
-  $("preview").innerHTML = `<p><b>Simulated order placed</b><br>Order ${esc(order.order_id)} · ${esc(order.status)}<br>Estimated ${esc(order.estimated_delivery_minutes)} min</p><button id="track" class="button button-outline" type="button">Track order</button>`;
-  $("track").onclick = () => window.track(order.order_id);
+  $("preview").innerHTML = `<p class="tracking-loading" role="status">Order ${esc(order.order_id)} placed. Loading live demo tracking…</p>`;
   state.preview = null;
   await refreshCart();
   event(`place_order · ${order.order_id}`);

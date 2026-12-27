@@ -131,6 +131,32 @@ body { color: var(--ink); background: var(--paper); font-size: 15px; }
 .tool-log-heading { color: #344a39; font-size: 12px; white-space: normal; }
 .live-dot { flex: 0 0 8px; background: #638c59; }
 .tool-log { min-width: 0; color: #4f6555; font-size: 12px; overflow-wrap: anywhere; }
+.tool-activity-panel { border-top: 1px solid #e8e8de; background: #fbfaf5; }
+.tool-activity-panel > summary { display: flex; min-height: 39px; align-items: center; gap: 12px; padding: 7px 14px; color: #35513d; font-size: 11px; font-weight: 700; list-style: none; cursor: pointer; }
+.tool-activity-panel > summary::-webkit-details-marker { display: none; }
+.tool-activity-panel > summary::after { margin-left: auto; color: #627664; content: '+'; font-size: 15px; font-weight: 500; }
+.tool-activity-panel[open] > summary::after { content: '−'; }
+#tool-activity-summary { color: #617268; font-size: 10px; font-weight: 500; }
+.tool-activity-panel .chat-activity { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding: 0 14px 8px; border: 0; background: transparent; }
+.tool-activity-panel .chat-tool-row { min-width: 0; flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; padding: 8px 2px; border: 0; border-bottom: 1px solid #e9e8df; border-radius: 0; background: transparent; }
+.tool-activity-panel .chat-tool-row.is-running { color: #765527; background: transparent; }
+.tool-activity-panel .chat-tool-row.is-error, .tool-activity-panel .chat-tool-row.is-blocked { color: #894538; }
+.tool-activity-panel .chat-tool-row strong { font-size: 11px; }
+.tool-activity-panel .chat-tool-status, .tool-activity-panel .chat-tool-duration { font-size: 10px; }
+.tool-activity-panel .chat-tool-duration { color: #617268; }
+.tool-activity-panel .chat-tool-error { grid-column: 1 / -1; color: #8c4739; font-size: 10px; overflow-wrap: anywhere; }
+.tool-activity-panel .chat-activity:empty { display: none; }
+.tool-activity-panel:not([open]) { border-bottom: 0; }
+.has-active-tracking .cart-items { min-height: 0; padding-top: 5px; }
+.has-active-tracking .cart-panel .empty-cart { gap: 2px; padding: 7px 4px; }
+.has-active-tracking .cart-panel .empty-icon { display: none; }
+.has-active-tracking .cart-panel .empty-cart strong { font: 600 12px 'DM Sans', sans-serif; }
+.has-active-tracking .cart-panel .empty-cart span { font-size: 10px; }
+.tracking-estimate, .tracking-demo { margin: 4px 0 0; color: #52675a; font-size: 11px; line-height: 1.45; }
+.tracking-demo { color: #6c634e; }
+.tracking-title .food-tag { flex: none; font-size: 10px; }
+.tracking-steps { margin-top: 10px; }
+.tracking-step { min-height: 30px; }
 footer { width: min(1380px, 100%); padding: 16px clamp(22px, 5vw, 76px); border-top-color: #e1ded4; color: #53675a; font-size: 11px; }
 footer .brand { font-size: 16px; }
 footer small { color: #52685a; }
@@ -221,6 +247,8 @@ dialog input { min-height: 45px; border-color: #d6ddd2; color: var(--ink); font-
   .group-controls #group-create { grid-column: 1 / -1; }
   .group-controls input { min-width: 0; }
   .tool-log-wrap { grid-template-columns: 1fr; gap: 5px; width: calc(100% - 28px); margin-bottom: 25px; padding: 12px; }
+  .tool-activity-panel .chat-activity { grid-template-columns: 1fr; }
+  .tool-activity-panel .chat-tool-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   footer { gap: 8px; padding: 15px; }
   footer > span { max-width: 180px; }
   .approval-dialog-inner { padding: 24px 18px; }

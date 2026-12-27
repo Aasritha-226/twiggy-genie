@@ -87,8 +87,19 @@ async function main() {
       await page.screenshot({ path: screenshot, animations: "disabled" });
       results.push({ ...viewport, ...layout, screenshot });
     }
+    let mockedChatCalls = 0;
     await page.route("**/api/chat", async route => {
-      const body = `event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text: "**Browser check** first\\nsecond <img src=x onerror=window.__viewportInjected=true>" })}\n\n`;
+      mockedChatCalls += 1;
+      const frame = (name, payload) => `event: ${name}\ndata: ${JSON.stringify(payload)}\n\n`;
+      let body = "";
+      if (mockedChatCalls === 1) {
+        body += frame("mcp-start", { tool_name: "search_restaurants", arguments: {} });
+        body += frame("mcp-execution", { tool_name: "search_restaurants", status: "success", duration_ms: 12, result: {} });
+      } else if (mockedChatCalls === 2) {
+        body += frame("mcp-start", { tool_name: "search_restaurants", arguments: {} });
+        body += frame("mcp-execution", { tool_name: "search_restaurants", status: "error", error_code: "MOCK_SEARCH_ERROR", error: "Mock search failed safely", duration_ms: 7 });
+      }
+      body += frame("text-delta", { type: "text-delta", text: "**Browser check** first\\nsecond <img src=x onerror=window.__viewportInjected=true>" });
       await route.fulfill({ status: 200, headers: { "Content-Type": "text/event-stream" }, body });
     });
     await page.locator("#chat-input").fill("mocked send button check");
@@ -98,10 +109,16 @@ async function main() {
     assert.match(await markdownResponse.innerText(), /first\nsecond/);
     assert.equal(await markdownResponse.locator("img").count(), 0, "streamed HTML must remain inert");
     assert.equal(await page.evaluate(() => window.__viewportInjected === true), false, "streamed HTML must not execute event handlers");
+    const activityPanel = page.locator("#chat-activity-panel");
+    assert.equal(await activityPanel.getAttribute("open"), "", "active tool calls should open the activity panel");
+    assert.match(await activityPanel.locator(".chat-tool-row").innerText(), /Complete.*12 ms/s);
+    await activityPanel.locator("summary").click();
+    assert.equal(await activityPanel.getAttribute("open"), null, "completed activity should be collapsible");
     await page.locator("#chat-input").fill("mocked Enter key check");
     await page.locator("#chat-input").press("Enter");
     await page.getByText("Browser check", { exact: true }).last().waitFor();
     assert.equal(await page.locator(".chat-bubble.user-bubble").count(), 2, "chat Send and Enter should submit once each");
+    assert.match(await activityPanel.locator(".chat-tool-error").innerText(), /MOCK_SEARCH_ERROR.*Mock search failed safely/s);
     await page.locator("#voice-replies").click();
     assert.equal(await page.locator("#voice-replies").getAttribute("aria-pressed"), "true", "spoken reply control should toggle on");
     await page.locator("#voice-btn").click();

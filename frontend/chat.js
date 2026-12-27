@@ -1,5 +1,20 @@
 const pendingToolRows = new Map();
 
+function updateToolActivitySummary() {
+  const panel = $("chat-activity-panel");
+  const summary = $("tool-activity-summary");
+  if (!panel || !summary) return;
+  const rows = [...panel.querySelectorAll(".chat-tool-row")];
+  const active = rows.filter(row => row.classList.contains("is-running")).length;
+  const failed = rows.filter(row => row.classList.contains("is-error") || row.classList.contains("is-blocked")).length;
+  summary.textContent = active ? `${active} active` : failed ? `${rows.length} calls · ${failed} need attention` : rows.length ? `${rows.length} complete` : "No calls yet";
+}
+
+$("chat-activity-panel")?.addEventListener("toggle", event => {
+  const panel = event.currentTarget;
+  if (!panel.open && panel.querySelector(".chat-tool-row.is-running")) panel.open = true;
+});
+
 function renderSafeMarkdown(node, source) {
   // Escape every source character before adding a deliberately small set of
   // formatting tags. Raw HTML and link destinations are never interpreted.
@@ -38,10 +53,11 @@ function addToolActivity(name, status = "running", duration = null) {
   time.className = "chat-tool-duration";
   time.textContent = duration === null ? "" : `${duration} ms`;
   row.append(label, stateLabel, time);
+  $("chat-activity-panel").open = true;
   const activity = $("chat-activity");
-  activity.querySelector(".activity-empty")?.remove();
   activity.appendChild(row);
   activity.scrollTop = activity.scrollHeight;
+  updateToolActivitySummary();
   return row;
 }
 
@@ -55,6 +71,17 @@ function completeToolActivity(execution) {
   row.classList.add(`is-${status}`);
   row.querySelector(".chat-tool-status").textContent = status === "success" ? "Complete" : status === "blocked" ? "Blocked" : "Failed";
   row.querySelector(".chat-tool-duration").textContent = `${Number(execution.duration_ms) || 0} ms`;
+  const errorDetail = [execution.error_code, execution.error].filter(value => typeof value === "string" && value.length).join(" · ");
+  let errorNode = row.querySelector(".chat-tool-error");
+  if (errorDetail) {
+    if (!errorNode) {
+      errorNode = document.createElement("span");
+      errorNode.className = "chat-tool-error";
+      row.appendChild(errorNode);
+    }
+    errorNode.textContent = errorDetail;
+  } else errorNode?.remove();
+  updateToolActivitySummary();
   event(`${execution.tool_name} · ${status} · ${Number(execution.duration_ms) || 0} ms`, status === "success");
   if (status === "success" && ["add_to_cart", "update_cart_item", "remove_cart_item", "clear_cart"].includes(execution.tool_name)) void refreshCart();
 }
@@ -122,12 +149,7 @@ async function sendChat() {
           if (["placed", "already_placed", "expired", "stale", "unavailable"].includes(part.status)) state.chatActiveConfirmationId = null;
           if (["placed", "already_placed"].includes(part.status) && typeof part.order_id === "string") {
             void refreshCart();
-            const action = document.createElement("button");
-            action.type = "button";
-            action.className = "button button-outline chat-track-order";
-            action.textContent = "Track this order";
-            action.onclick = () => window.track(part.order_id);
-            answer.appendChild(action);
+            void window.track(part.order_id);
           }
         }
       }

@@ -43,6 +43,7 @@ async function initializeProfile(isNewSignup = false) {
     state.profileReady = true;
     fillPreferences(profile);
     setLocationLabels(profile);
+    if (typeof window.restoreActiveOrderTracking === "function") await window.restoreActiveOrderTracking(profile.id);
     if (isNewSignup) {
       openLocationSetup("onboarding");
       return;
