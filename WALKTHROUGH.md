@@ -60,6 +60,7 @@ Commit **cfc3b40** is pushed to GitHub `main`. It includes the first-turn reliab
 - Seven responsive viewport screenshots were captured under `%TEMP%\twiggy-frontend-after`. The browser regression reported no horizontal overflow, clipped controls, navigation/hero overlap or console/page errors. It also checked keyboard skip-link access, search/chat Enter, Send, safe Markdown/XSS behavior, mocked voice input, and the speech-synthesis call.
 - The redesign changes only frontend markup/styles, one empty-basket display string, the requested skill file and UI browser tests. Backend, database, APIs, authentication/security, MCP, model configuration, business logic and deployment configuration are unchanged.
 - The exact original prompt has not been rechecked with actual Gemini after the fix: the previously authorized $0.30 allowance is estimated near $0.2863 with one stale-deployment request unlogged, so the exact remaining amount cannot be established safely.
+- Production smoke was repeated against the still-live pre-cfc3b40 deployment. Authenticated discovery passed 11 searches and all four shortcuts; chat/order passed normal and high-value approval, replay/expiry and stale-cart handling, tracking and cancellation; a two-account browser test passed group join and shared contribution display. Browser errors: **0**. Assistant turns were mocked and no Gemini calls were made. The production HTML still does not link `refined.css`, so this is existing-deployment evidence, not verification of the premium redesign.
 
 ## Competition submission details
 
