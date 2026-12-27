@@ -114,7 +114,7 @@ async function json(pathname, token, options = {}) {
     assert.equal(await page.locator("#basket-budget-warnings").innerText(), "", "discovery errors remain in the discovery section");
     assert.deepEqual(browserErrors, [], `browser should have no errors: ${JSON.stringify(browserErrors)}`);
     assert.equal(expectedMockResponseLogs.length, 2, "the only console errors should be the two intentionally mocked API errors");
-    console.log(JSON.stringify({ status: "passed", mode: "authenticated synthetic browser and live local cart/profile APIs; mocked checkout/search errors; no Gemini", desktop, mobile, saved_budget_warning: true, conversation_limit_warning: true, warning_clears_after_cart_change: true, warning_updates_after_saved_preference_change: true, discovery_error_scoped_to_discovery: true, browser_errors: browserErrors.length, expected_mock_response_logs: expectedMockResponseLogs.length }));
+    console.log(JSON.stringify({ status: "passed", mode: `authenticated synthetic browser and live ${new URL(base).host} cart/profile APIs; mocked checkout/search errors; no Gemini`, desktop, mobile, saved_budget_warning: true, conversation_limit_warning: true, warning_clears_after_cart_change: true, warning_updates_after_saved_preference_change: true, discovery_error_scoped_to_discovery: true, browser_errors: browserErrors.length, expected_mock_response_logs: expectedMockResponseLogs.length }));
   } finally {
     await browser.close();
     await json(`/api/cart/items/${dish.dish_id}`, token, { method: "DELETE" }).catch(() => {});

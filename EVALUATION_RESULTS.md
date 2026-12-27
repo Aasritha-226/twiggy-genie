@@ -4,7 +4,7 @@ Migration 009 is applied and the 42fab05 backend revision passed the locally run
 
 ## 2026-12-27 chat-order fix verification
 
-The multi-turn order loop fix adds **79/79 deterministic unit tests passing**, including narrow text approval matching, best-rated recommendation selection and preview-idempotency checks. No Gemini calls were made and no evaluation artifacts or cost records were modified. `npm run test:browser:chat-order` is an authenticated synthetic-account Playwright workflow: initial recommendation and preview model turns are mocked, while seeded-catalog ranking, MCP cart mutation, preview reuse, text approvals, replay prevention, separate high-value approval, placement, tracking and cancellation use the actual backend. After Render deployed 4020a1e, this browser workflow passed against the public app. Both public browser suites reported zero console, page or network errors. Production migration 010 is applied.
+The multi-turn order loop fix's original regression run reported **79/79 deterministic unit tests passing**, including narrow text approval matching, best-rated recommendation selection and preview-idempotency checks; the expanded current unit suite passes **86/86**. No Gemini calls were made and no evaluation artifacts or cost records were modified. `npm run test:browser:chat-order` is an authenticated synthetic-account Playwright workflow: initial recommendation and preview model turns are mocked, while seeded-catalog ranking, MCP cart mutation, preview reuse, text approvals, replay prevention, separate high-value approval, placement, tracking and cancellation use the actual backend. After Render deployed 4020a1e, this browser workflow passed against the public app. Both public browser suites reported zero console, page or network errors. Production migration 010 is applied.
 
 ### First-turn live chat investigation
 
@@ -70,7 +70,11 @@ The merged artifact's **$0.1889326** is the sum of its current per-intent rows. 
 
 On production deployment 4e51478, the Find food click handler forwarded the DOM event into search filters, sending an extra isTrusted key and receiving HTTP 400. Enter submitted valid JSON but literal idly did not match catalog Idli Sambar, so HTTP 200 had zero results. The fix wraps the click callback and canonicalizes idly/idli, biriyani/biryani, dosai/dosa, and panneer/paneer, while retaining case-insensitive substring/cuisine matching.
 
-Authenticated Playwright against the local seeded database verified 11 spelling/case/partial/cuisine searches and all four shortcuts with eight visible cards each. It matched rendered cards to response rows and checked saved vegetarian, peanut allergy and budget limits. A restrictive ₹1 test showed no cards and an explanation naming Hyderabad and active limits. It made zero Gemini calls. Public browser verification is pending the new Render deployment.
+Authenticated Playwright against the local seeded database verified 11 spelling/case/partial/cuisine searches and all four shortcuts with eight visible cards each. It matched rendered cards to response rows and checked saved vegetarian, peanut allergy and budget limits. A restrictive ₹1 test showed no cards and an explanation naming Hyderabad and active limits. It made zero Gemini calls. Public discovery verification later passed on Render with synthetic accounts; see `PROGRESS.md` for the release evidence.
+
+### Final production UI verification (f0aa256)
+
+After Render deployed f0aa256, cache-busted health, HTML, JavaScript and CSS requests returned HTTP 200; the public bundle contained the Basket budget notice. Authenticated synthetic Playwright used live public profile/cart APIs and mocked only checkout and discovery errors. At 1440×900 and 390×844, it verified saved preferred budget ₹300, cart total ₹572, a separate conversation order limit ₹350, placement between Total and Review order, warning updates/clearing after profile and cart changes, discovery errors staying in discovery, and zero browser errors. The two console records were expected from mocked 409/503 responses. No Gemini calls were made, and the 40-intent evidence or cost accounting was not changed.
 
 ### Supplemental bounded live browser verification (2026-12-26)
 

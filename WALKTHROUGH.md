@@ -50,7 +50,7 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-Commit **e60a3ac** is pushed to GitHub `main`. Production was still serving **f81f41f** at the last cache-busted check, so a manual Render deployment of e60a3ac is required before its Basket budget notice is public. The existing production `/api/health` is healthy with the database connected (120 restaurants, 3,000 dishes). The app and authenticated MCP routes remain `/app/` and `/mcp`.
+Commit **f0aa256** is pushed to GitHub `main` and deployed on Render. Cache-busted public checks returned HTTP 200 for `/api/health`, `/app/`, `/app/app.js`, and `/app/refined.css`; health reports a connected database with 120 restaurants and 3,000 dishes. The app and authenticated MCP routes remain `/app/` and `/mcp`.
 
 ### Latest local UI verification (cfc3b40)
 
@@ -70,11 +70,11 @@ Commit **e60a3ac** is pushed to GitHub `main`. Production was still serving **f8
 - The regression initially failed because its test setup erased localStorage on every page reload and retained an obsolete native-dialog listener. Both test-harness issues were corrected; the app did not require another product change. The local API endpoint was unreachable from this workspace, so the same test was run successfully against the deployed Render API using synthetic accounts.
 - No Gemini calls were made and no changes were made to backend, database, APIs, MCP contracts, security rules, or business logic for this verification.
 
-### Basket budget notice (e60a3ac, locally verified)
+### Basket budget notice (f0aa256, production verified)
 
 - The Basket panel shows the saved preferred budget below Total and above Review order, with a distinct conversation-specific order-limit warning when the backend reports `ORDER_BUDGET_LIMIT`. The profile preference and conversation order limit remain separate.
-- An authenticated synthetic browser test used live local cart/profile APIs and mocked only the checkout/search errors. At 1440×900 and 390×844, it verified warning placement, saved-budget updates, conversation-warning clearing when the cart came under its limit, and discovery errors staying in the discovery status. Browser errors: **0**; no Gemini calls. Desktop/mobile screenshots are in `%TEMP%\twiggy-budget-warning`.
-- e60a3ac was not present in the public bundle at the final check. Public verification of this new notice remains pending the manual Render deployment.
+- An authenticated synthetic browser test used live public cart/profile APIs and mocked only checkout/search errors. At 1440×900 and 390×844, it verified warning placement, saved-budget updates, conversation-warning clearing when the cart came under its limit, and discovery errors staying in the discovery status. Browser errors: **0**; no Gemini calls. Desktop/mobile screenshots are in `%TEMP%\twiggy-budget-warning`.
+- The earlier 2/8 public checklist count reflected the interval when the Basket UI commit had not yet deployed. After Render served f0aa256 and the public Basket check passed, the count returned to **3/8** publicly verified areas.
 
 ## Competition submission details
 
@@ -86,9 +86,9 @@ Source: https://github.com/Aasritha-226/twiggy-genie
 
 > Twiggy Genie is an AI food discovery and simulated ordering demo. It applies saved location, dietary, allergy and budget preferences to Indian food searches, including common spelling variants and quick filters. Genie uses 12 authenticated MCP tools to help customers build a cart, review an order, give explicit approval (with a separate step above ₹2,000), and track or cancel simulated orders. Built with TypeScript, Express, Supabase and Gemini. No payment is taken and no real delivery is arranged.
 
-Verified production flows and the five partially complete rubric areas are listed in `PROGRESS.md`; real email confirmation links, seven evaluation scenarios, and voice/time/weather device checks remain unverified.
+Verified production flows and the four partially complete rubric areas are listed in `PROGRESS.md`; real email confirmation links, seven evaluation scenarios, and voice/time/weather device checks remain unverified.
 
-Release regression note (2026-12-27): build/unit **79/79**, seeded MCP **66/66** (all 12 tools, shortcuts, saved-budget enforcement and dish/cuisine search), group integration **39/39**, mocked onboarding **9/9**, and authenticated discovery/chat-order browser suites passed. The chat test mocks initial assistant turns but uses live MCP/order APIs and verifies the reported sequence, preview expiry stability, repeat approval, high-value second approval, stale/expired preview rejection, cart sync, tracking, cancellation, Markdown/XSS safety and signed-in welcome. Public checks against Render deployment 4020a1e passed; browser console/page/network errors: **0**.
+Historical release regression note (2026-12-27): that run reported build/unit **79/79** (the expanded current suite passes **86/86**), seeded MCP **66/66** (all 12 tools, shortcuts, saved-budget enforcement and dish/cuisine search), group integration **39/39**, mocked onboarding **9/9**, and authenticated discovery/chat-order browser suites passed. The chat test mocks initial assistant turns but uses live MCP/order APIs and verifies the reported sequence, preview expiry stability, repeat approval, high-value second approval, stale/expired preview rejection, cart sync, tracking, cancellation, Markdown/XSS safety and signed-in welcome. Public checks against Render deployment 4020a1e passed; browser console/page/network errors: **0**.
 
 Chat ordering regression: `npm run test:browser:chat-order` uses synthetic authenticated accounts. It mocks only initial assistant turns; catalog ranking, MCP cart updates, exact preview ID and expiry reuse, text approval, replay prevention, expired/stale preview rejection, separate high-value approval, placement and tracking use the actual backend and seeded database. It makes no Gemini calls. The latest local run passed.
 
