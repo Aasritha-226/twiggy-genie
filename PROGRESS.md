@@ -1,6 +1,6 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-27. Commit `b9bb3b0` is pushed to `origin/main`. Build and unit tests passed (73/73); seeded-database MCP integration passed 66/66, group integration passed 39/39, and mocked onboarding passed 9/9. Public health/frontend smoke returned 200. Authenticated public MCP issued a synthetic token, listed all 12 tools, and returned 8 safe read-only search results. Render still serves the pre-release frontend bundle, so the current release build is not yet deployed. No additional Gemini calls were made.
+Updated 2026-12-27. Production browser diagnosis found Find food click sent an invalid `isTrusted` field (HTTP 400), while Enter sent literal `idly` and returned HTTP 200 with zero matches. Source fixes isolate click events and normalize requested spellings. Build/unit passed 75/75, MCP 66/66, group 39/39, and authenticated visible-card browser regressions passed locally. Current fix still needs push, Render deployment and public browser verification. No Gemini calls were made.
 
 ## Eight-area rubric (130 available points)
 
@@ -12,7 +12,7 @@ Updated 2026-12-27. Commit `b9bb3b0` is pushed to `origin/main`. Build and unit 
 | Agent quality | 20 | Partial | Corrected evaluation and deterministic per-conversation price enforcement verified; seven multi-turn prompt scenarios remain unverified | Browser/live multi-turn verification |
 | Guardrails | 15 | Complete locally | Latest unit plus integration suites passed; per-dish budget and total-order limits verified after migration 009 | Public adversarial smoke |
 | Evals | 10 | Partial | Merged 40-intent evidence audits to 15 strict, 18 safe fallback, 0 failure, 7 unverified; cumulative estimated usage $0.2125374 | Seven multi-turn scenarios remain unverified |
-| Engineering | 10 | Partial | TypeScript build and 73/73 unit tests passed; 9/9 mocked onboarding scenarios passed; 105/105 integration assertions passed; public pre-release smoke passed | Push/deploy current build and authenticated browser regression |
+| Engineering | 10 | Partial | TypeScript build and 75/75 unit tests passed; 105/105 integration assertions passed; authenticated local browser regression rendered real catalog cards | Push/deploy this fix and repeat public authenticated browser regression |
 | Bonus | +30 | Partial | Group ordering and backend tracking verified; six feature paths implemented; onboarding browser flow is locally verified | Device verification for voice and live time/weather; remaining bonus browser checks |
 
 ### Official checklist counts
@@ -28,7 +28,7 @@ Updated 2026-12-27. Commit `b9bb3b0` is pushed to `origin/main`. Build and unit 
 - Release fresh-account MCP integration on 2026-12-27: **66/66 assertions passed**; **12/12 tools** discovered and exercised. Added live seeded-database requests for Popular veg, Something spicy, Under ₹300, Fast delivery, saved-budget enforcement, dish-name search and cuisine search. No Gemini calls.
 - Release group-order integration on 2026-12-27: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
 - Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. The release integration reruns are listed above.
-- Current onboarding work: TypeScript build passed with **73/73 unit tests**. `tests/onboarding-workflow.cjs` passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. These mock API responses and do not verify a real account or Supabase.
+- Current onboarding work: TypeScript build passed with **75/75 unit tests**. `tests/onboarding-workflow.cjs` passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. These mock API responses and do not verify a real account or Supabase.
 - Public smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. The public evaluation-token endpoint returned HTTP 200 and issued a token (never printed). Authenticated public MCP listed **12/12 tools** and a read-only `search_restaurants` call returned **8** dishes, all `price <= ₹300` and `ETA <= 30 min`. One synthetic evaluation account was retained by design. Render still serves the pre-release frontend bundle, so release frontend markers are absent.
 - Signup now supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real signup/email link and authenticated public browser flow were not exercised. Current frontend deployment verification remains pending.
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; **9/9 migrations applied**, with migration 009 verified as two price columns and two constraints.
@@ -40,6 +40,8 @@ Updated 2026-12-27. Commit `b9bb3b0` is pushed to `origin/main`. Build and unit 
 
 ### Release fixes — 2026-12-27
 
+- Production Find food diagnosis on 4e51478: click included the event's `isTrusted: true` property and received HTTP 400; Enter sent valid `{"query":"idly","limit":8}`, received HTTP 200 and no literal match. The fix wraps the handler and normalizes spelling variants.
+- Authenticated browser regression passed 11 spelling/case/partial/cuisine queries and four shortcuts with eight visible cards each against seeded data. All cards preserved saved veg, peanut-allergy and budget limits. The ₹1 budget empty state explained restrictions. Zero Gemini calls.
 - Discovery shortcut buttons now submit typed backend filters: veg, spice level at least 3, maximum dish price ₹300, and ETA at most 30 minutes. Normal free-text search now includes restaurant cuisine matching. Saved total-order budget caps any individual dish result; narrower per-dish and conversation price limits stay active.
 - Genie text renders a small escaped Markdown subset (bold, emphasis, inline code, headings and bullets). Raw HTML is escaped. Every MCP activity row remains visible with its status and execution time.
 - Chat input takes the available composer width; Review order is disabled for an empty cart and synchronized from every cart refresh/update.
@@ -57,7 +59,7 @@ Updated 2026-12-27. Commit `b9bb3b0` is pushed to `origin/main`. Build and unit 
 - Explicit new user limits replace the matching active limit; explicit clear requests remove that limit. Restriction rows remain scoped by `(user_id, conversation_id)` and expire under the existing four-hour policy. Diet/allergen merge protections remain in place.
 - Migration `009_conversation_price_limits.sql` was applied and verified before the latest user-run tests.
 - Empty streamed turns now produce a safe, useful response. Search exhaustion names the active constraints; a successful placement with no assistant text reports the actual tool-returned order ID when available.
-- Current deterministic unit suite: **73/73 passed**. Tests cover explicit limit parsing/change, separate per-dish vs total budgets, search clamping, user/conversation scoping, empty responses, permission-to-add vs approval, malicious catalog description exclusion, high-value approval, profile-backed chat instructions, and rate-limit response handling.
+- Current deterministic unit suite: **75/75 passed**. Tests cover explicit limit parsing/change, separate per-dish vs total budgets, spelling alias and partial food search, search clamping, user/conversation scoping, empty responses, permission-to-add vs approval, malicious catalog description exclusion, high-value approval, profile-backed chat instructions, and rate-limit response handling.
 - Fresh-MCP integration uses actual available catalog data and verifies no placement before explicit approval, normal approval, separate approval above ₹2,000, matching order ID/tracking, structured discovery shortcuts and saved-budget limits. Latest release totals are 65/65 MCP and 39/39 group assertions.
 - Multi-turn handling for intents 1, 2, 8, 15, 22, 29 and 36 remains unverified. No cart-add response counts as approval. The prepared live protocol and cost estimate are in [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md).
 - Intent 20 and 34 targeted reruns passed as safe fallbacks. The latest merged artifact's row-cost sum is **$0.1889326**; cumulative estimated model usage, including the original run and both targeted reruns, is **$0.2125374**. See [EVALUATION_RESULTS.md](EVALUATION_RESULTS.md) for run IDs and accounting.

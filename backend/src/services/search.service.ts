@@ -15,6 +15,7 @@ import type {
   VegType
 } from "../utils/food-safety.js";
 import { effectiveDishPriceCeiling, mergeDietRestrictions } from "../utils/conversation-safety.js";
+import { matchesFoodSearch } from "../utils/food-search.js";
 import type { ExtractedRestrictions } from "../utils/conversation-safety.js";
 
 // ==========================================
@@ -323,9 +324,6 @@ export async function searchRestaurants(
   // APPLY SAFETY AND DELIVERY FILTERS
   // ==========================================
 
-  const keyword =
-    filters.query?.trim().toLowerCase() ?? "";
-
   const results = dishes.flatMap(dish => {
     const restaurant = restaurantMap.get(
       dish.restaurant_id
@@ -337,12 +335,7 @@ export async function searchRestaurants(
 
     // Free text supports dish, restaurant, and cuisine searches. Curated
     // discovery shortcuts use the structured filters below the search bar.
-    if (
-      keyword &&
-      !dish.name.toLowerCase().includes(keyword) &&
-      !restaurant.name.toLowerCase().includes(keyword) &&
-      !restaurant.cuisine.toLowerCase().includes(keyword)
-    ) {
+    if (!matchesFoodSearch(filters.query ?? "", dish.name, restaurant.name, restaurant.cuisine)) {
       return [];
     }
 

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "npm run build && node --test dist/tests/food-safety.test.js dist/tests/delivery.test.js dist/tests/conversation-safety.test.js dist/tests/agent-safety.test.js dist/tests/catalog-guardrails.test.js dist/tests/group-migration.test.js dist/tests/approval-expiry.test.js dist/tests/auth-rate-limit.test.js",
+    "test": "npm run build && node --test dist/tests/food-safety.test.js dist/tests/food-search.test.js dist/tests/delivery.test.js dist/tests/conversation-safety.test.js dist/tests/agent-safety.test.js dist/tests/catalog-guardrails.test.js dist/tests/group-migration.test.js dist/tests/approval-expiry.test.js dist/tests/auth-rate-limit.test.js",
     "test:integration": "node dist/tests/fresh-mcp.integration.js && node dist/tests/group-orders.integration.js",
     "eval:estimate": "node dist/scripts/evaluate-intents.js --estimate",
     "eval:run": "node dist/scripts/evaluate-intents.js --run",
@@ -14,6 +14,7 @@
     "eval:audit": "node dist/scripts/audit-evaluation.js",
     "verify:remote-mcp": "node dist/scripts/verify-remote-mcp.js",
     "smoke:public": "node dist/scripts/public-smoke.js",
+    "test:browser:discovery": "node ../tests/authenticated-discovery.cjs",
     "test:groups": "node dist/tests/group-orders.integration.js",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
