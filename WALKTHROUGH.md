@@ -33,10 +33,10 @@ New customers create an account, choose a supported city, then save an area, str
 
 ## Understand the checks
 
-- `npm test` compiles TypeScript and runs **73 deterministic unit tests**.
+- `npm test` compiles TypeScript and runs **86 deterministic unit tests**; the latest local run passed 86/86.
 - `node .\tests\onboarding-workflow.cjs` runs nine mocked Playwright onboarding scenarios against the local app. It covers signup setup, profile persistence, geolocation denial and manual fallback, location changes, returning customers, city-only browsing, the address gate and auth rate-limit feedback. All API responses are intercepted; it does not use Gemini or Supabase.
 - `npm run build` checks the backend TypeScript build.
-- `npm run test:integration` runs the fresh-account MCP and group suites. The prior baseline on 42fab05 after migration 009 was **56/56 MCP** plus **39/39 group assertions**, all 12 tools, **95/95 combined**. Release reruns are recorded below. It creates synthetic evaluation users and retains test records.
+- `npm run test:integration` runs the fresh-account MCP and group suites. Latest verified release results are **66/66 MCP** and **39/39 group assertions**, all 12 tools. It creates synthetic evaluation users and retains test records.
 - `npx tsx src/tests/gemini.integration.ts` makes a paid-capable model request. Run it only when API use is authorized.
 - Final audited evaluation classification is 15 strict, 18 safe fallback, 0 failure and 7 unverified. Cumulative estimated model usage across the original and two targeted runs is $0.2125374. See `EVALUATION_RESULTS.md` for run-by-run accounting.
 
@@ -50,7 +50,16 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-All ten migrations are applied in production Supabase. Render deployment 4020a1e is live; root, health and app return HTTP 200, the evaluation-token endpoint authenticates synthetic accounts, and authenticated MCP exposes all 12 tools. Public authenticated browser regressions verified discovery and chat ordering, including normal/high-value approval, replay protection, expiry, tracking and cancellation. The service exposes `/app/`, `/api/health` and `/mcp`.
+Commit **cfc3b40** is pushed to GitHub `main`. It includes the first-turn reliability fix from **9bc91cd** and the locally verified premium frontend. Render’s public health and app routes return HTTP 200, but the served HTML does not link `refined.css` and `/app/refined.css` returns 404, so this pushed commit is not yet deployed. Earlier public deployment **4020a1e** verified health, synthetic evaluation-token auth, all 12 authenticated MCP tools, discovery, and normal/high-value chat ordering with replay, expiry, tracking and cancellation checks. The service routes remain `/app/`, `/api/health` and `/mcp`.
+
+### Latest local UI verification (cfc3b40)
+
+- TypeScript build and unit tests: **86/86 passed**. Onboarding browser flow: **9/9 passed** with mocked API responses. Discovery browser flow: **11** spelling/case/partial/cuisine searches and **4/4** shortcuts showed actual seeded catalog cards under saved restrictions.
+- Authenticated chat/order browser flow passed normal placement, repeated approval, expired and changed-cart previews, separate approval above ₹2,000, tracking and cancellation. Assistant recommendation and preview responses were mocked; MCP and order APIs used the local backend; no Gemini calls were made.
+- Authenticated group browser check used two isolated synthetic accounts and verified a visible shared dish with both contributors. The group integration suite passed **39 assertions**.
+- Seven responsive viewport screenshots were captured under `%TEMP%\twiggy-frontend-after`. The browser regression reported no horizontal overflow, clipped controls, navigation/hero overlap or console/page errors. It also checked keyboard skip-link access, search/chat Enter, Send, safe Markdown/XSS behavior, mocked voice input, and the speech-synthesis call.
+- The redesign changes only frontend markup/styles, one empty-basket display string, the requested skill file and UI browser tests. Backend, database, APIs, authentication/security, MCP, model configuration, business logic and deployment configuration are unchanged.
+- The exact original prompt has not been rechecked with actual Gemini after the fix: the previously authorized $0.30 allowance is estimated near $0.2863 with one stale-deployment request unlogged, so the exact remaining amount cannot be established safely.
 
 ## Competition submission details
 

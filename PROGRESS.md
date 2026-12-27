@@ -1,6 +1,6 @@
 # Twiggy Genie official evaluation checklist
 
-Updated 2026-12-27. Commit 9bc91cd is pushed with the first-turn chat reliability fix. Its local build and 86/86 unit tests passed; seeded integrations passed 66/66 MCP and 39/39 group assertions. Prior Render deployment 4020a1e passed public discovery/order browser verification. Current public exact-prompt tests still show the old backend metrics and duplicate-search behavior; post-fix Render verification remains blocked on deployment. One actual Gemini reproduction completed safely before the fix; do not count that as post-fix evidence. Remaining model allowance is not exactly reconciled after one stale-deployment request whose output was not printed.
+Updated 2026-12-27 after push of **cfc3b40** to `origin/main`. The clean commit includes first-turn fix **9bc91cd**. Local TypeScript build and unit suite passed **86/86**; seeded MCP and group integrations passed **66/66** and **39/39**. Authenticated local browser regressions passed discovery, order, onboarding, responsive UI, and group workflows. Render still serves HTML without `refined.css` (HTTP 404 for that asset), so the pushed UI and first-turn backend fix are **not yet production verified**. No manual Render control or deployment record is available in this workspace. The live Gemini cost allowance remains unreconciled: prior estimate is approximately **$0.2863 of $0.30**, with one stale-deployment request unlogged; no new Gemini request was made.
 
 ## Eight-area rubric (130 available points)
 
@@ -17,9 +17,9 @@ Updated 2026-12-27. Commit 9bc91cd is pushed with the first-turn chat reliabilit
 
 ### Official checklist counts
 
-- Publicly verified areas: **2/8** (Commerce API and MCP server).
+- Publicly verified areas: **2/8** (Commerce API and MCP server; evidence predates cfc3b40).
 - Complete locally, with public coverage incomplete: **1/8** (Guardrails).
-- Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus).
+- Partially complete: **5/8** (Auth/data model, Agent quality, Evals, Engineering, Bonus; cfc3b40 rollout and exact-prompt post-fix model verification remain pending).
 - Not started: **0/8**.
 - These are mutually exclusive area counts and sum to eight; individual tests are not counted as areas.
 
@@ -29,7 +29,7 @@ Updated 2026-12-27. Commit 9bc91cd is pushed with the first-turn chat reliabilit
 - Release group-order integration on 2026-12-27: **39/39 assertions passed**; runner output `{"assertions":39,"status":"passed","fresh_accounts":4,"data_deleted":false}`.
 - Public release verification on 2026-12-27: the deployed chat bundle contains preview-ID binding; `/`, `/api/health` and `/app/` returned HTTP 200; synthetic evaluation-token auth succeeded; authenticated remote MCP verified **12/12 tools**. Authenticated public Playwright Find food verified 11 spelling/case/partial/cuisine queries and four shortcuts with eight visible cards per search, preserving saved veg, peanut allergy, Hyderabad and budget. The public chat-order browser regression selected the highest-rated eligible dish, placed normal and ₹2,002 orders under separate approval rules, verified repeated-confirmation replay prevention, unchanged preview expiry, expired/stale rejection, tracking and cancellation. Both public browser suites recorded **0 console/page/network errors**. Initial chat recommendation and preview turns were mocked; MCP/order operations were live; no Gemini calls were made.
 - Previous user-verified backend baseline: **95/95 integration assertions** plus **71/71 unit tests** (**166** total), all on revision 42fab05 after migration 009. The release integration reruns are listed above.
-- Current release build: TypeScript build and **79/79 unit tests** passed. `tests/onboarding-workflow.cjs` previously passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. Those scenarios mock API responses and do not verify a real account or Supabase.
+- Current release build: TypeScript build and **86/86 unit tests** passed. `tests/onboarding-workflow.cjs` passed **9 mocked browser scenarios** covering signup setup, preferences persistence, modal close, denied geolocation fallback, returning users, browser coordinates, city browsing, checkout address gate, missing-location chat/search gate, and rate-limit feedback. Those scenarios mock API responses and do not verify a real email-confirmed account.
 - Public smoke: `/`, `/api/health`, and `/app/` returned HTTP 200. The evaluation-token endpoint issued synthetic authenticated sessions (tokens not printed). Authenticated public MCP listed **12/12 tools**; its read-only search returned **8** safe dishes. Synthetic accounts and simulated order evidence were retained by design.
 - Signup supplies `APP_PUBLIC_URL` for Supabase confirmation redirects. A real confirmation email remains unverified; public synthetic-token authentication and session-backed browser flows passed.
 - User-verified database: **120 restaurants, 3,000 dishes, 13/13 tables**, all with RLS enabled; **9/9 migrations applied**, with migration 009 verified as two price columns and two constraints.
@@ -48,6 +48,13 @@ Updated 2026-12-27. Commit 9bc91cd is pushed with the first-turn chat reliabilit
 - Chat input takes the available composer width; Review order is disabled for an empty cart and synchronized from every cart refresh/update.
 - Render's `APP_PUBLIC_URL` points to the deployed `/app/` path. Supabase email confirmation remains enabled; exact dashboard URL settings are listed in the final handoff.
 - Public production verification passed after Render deployed 4020a1e. No evaluation evidence was overwritten and no new Gemini request was made.
+
+### Premium frontend redesign — cfc3b40
+
+- Pushed to GitHub `main`; clean commit and diff contain only `frontend/index.html`, `frontend/refined.css`, presentation-only empty-basket copy in `frontend/app.js`, the supplied frontend-design skill, and two browser regression files. No backend, database, API, prompt, MCP, auth, security, or deployment configuration changed.
+- Local `npm test`: TypeScript build and **86/86** unit tests passed. Onboarding: **9/9** mocked scenarios. Discovery: **11** real seeded-catalog spelling/cuisine searches and all **4** shortcuts returned visible cards while retaining profile restrictions. Chat/order browser: passed normal, repeated, stale/expired and separate high-value approval, placement, tracking and cancellation with live local APIs; assistant model turns mocked and **0** Gemini calls. Group integration: **39 assertions**; two-account group browser verified visible shared-dish contributor counts.
+- Responsive authenticated browser suite passed at **1920×1080, 1440×900, 1366×768, 1280×720, 768×1024, 390×844 and 360×640**; zero horizontal overflow, clipped controls, navigation/hero overlap, or browser errors. It checked search/chat Enter, Send, keyboard skip link, Markdown escaping/XSS, mocked voice input, voice reply toggle and speech-synthesis invocation. Screenshots are in `%TEMP%\twiggy-frontend-after` on the verification workstation.
+- Public `/api/health` and `/app/` returned HTTP 200, but served HTML does not include `refined.css` and `/app/refined.css` returns 404. The premium UI is not live. Public authentication/discovery/chat/order/group regressions for this commit and the exact-prompt post-fix Gemini check are pending Render rollout. The Gemini check was deferred because the exact remaining amount under the previously authorized $0.30 cap cannot be reconciled safely.
 
 ## Customer onboarding and location setup
 
