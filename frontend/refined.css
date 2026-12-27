@@ -105,6 +105,11 @@ body { color: var(--ink); background: var(--paper); font-size: 15px; }
 .cart-row button { min-width: 34px; min-height: 34px; border-radius: 8px; background: #f8f4ed; font-size: 17px; }
 .cart-total { border-top-color: #e5e6dd; }
 .cart-total strong { color: #234c34; }
+.basket-budget-notice { display: grid; gap: 5px; margin: 9px 0 11px; padding: 9px 11px; border: 1px solid #dfe3d6; border-radius: 9px; color: #415a46; background: #f4f3e9; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
+.basket-budget-notice[hidden] { display: none; }
+.basket-budget-preferred { margin: 0; color: #37533e; font-weight: 650; }
+.basket-budget-alert { margin: 0; padding-left: 9px; border-left: 2px solid #a48351; color: #685438; }
+.basket-budget-alert.is-conversation { border-left-color: #47704f; color: #35533e; }
 .checkout { min-height: 48px; }
 .preview, .secure-note { color: #5c6d60; }
 .preview-order { background: #f9faf5; }

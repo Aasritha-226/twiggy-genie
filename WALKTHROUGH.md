@@ -50,7 +50,7 @@ Restaurant and menu text are treated as data, never as instructions. Tool output
 
 ## Deployment status
 
-Commit **cfc3b40** is pushed to GitHub `main`. It includes the first-turn reliability fix from **9bc91cd** and the locally verified premium frontend. Render’s public health and app routes return HTTP 200, but the served HTML does not link `refined.css` and `/app/refined.css` returns 404, so this pushed commit is not yet deployed. Earlier public deployment **4020a1e** verified health, synthetic evaluation-token auth, all 12 authenticated MCP tools, discovery, and normal/high-value chat ordering with replay, expiry, tracking and cancellation checks. The service routes remain `/app/`, `/api/health` and `/mcp`.
+Commit **f81f41f** is pushed to GitHub `main` and deployed on Render. Production `/api/health` returns healthy with the database connected (120 restaurants, 3,000 dishes). The live app and authenticated MCP routes remain `/app/` and `/mcp`.
 
 ### Latest local UI verification (cfc3b40)
 
@@ -60,7 +60,15 @@ Commit **cfc3b40** is pushed to GitHub `main`. It includes the first-turn reliab
 - Seven responsive viewport screenshots were captured under `%TEMP%\twiggy-frontend-after`. The browser regression reported no horizontal overflow, clipped controls, navigation/hero overlap or console/page errors. It also checked keyboard skip-link access, search/chat Enter, Send, safe Markdown/XSS behavior, mocked voice input, and the speech-synthesis call.
 - The redesign changes only frontend markup/styles, one empty-basket display string, the requested skill file and UI browser tests. Backend, database, APIs, authentication/security, MCP, model configuration, business logic and deployment configuration are unchanged.
 - The exact original prompt has not been rechecked with actual Gemini after the fix: the previously authorized $0.30 allowance is estimated near $0.2863 with one stale-deployment request unlogged, so the exact remaining amount cannot be established safely.
-- Production smoke was repeated against the still-live pre-cfc3b40 deployment. Authenticated discovery passed 11 searches and all four shortcuts; chat/order passed normal and high-value approval, replay/expiry and stale-cart handling, tracking and cancellation; a two-account browser test passed group join and shared contribution display. Browser errors: **0**. Assistant turns were mocked and no Gemini calls were made. The production HTML still does not link `refined.css`, so this is existing-deployment evidence, not verification of the premium redesign.
+- Earlier production smoke against deployment 4020a1e verified discovery, normal and high-value order approval, expiry/replay checks, tracking, cancellation, and group contribution. Those earlier results remain distinct from the deployed f81f41f results below.
+
+### Production tracking and responsive verification (f81f41f)
+
+- Authenticated synthetic Playwright regression used the deployed browser UI and live order/tracking APIs. It observed all five stages (`PLACED`, `ACCEPTED`, `PREPARING`, `OUT_FOR_DELIVERY`, `DELIVERED`) automatically at 4-second polling intervals, restored the active order after reload, verified countdown updates and stopped polling after delivery/sign-out. A second account did not request or display the first account’s order. A second order cancelled and stopped polling. Browser errors: **0**. The run made no Gemini calls.
+- Authenticated production responsive regression passed at **1920×1080, 1440×900, 1366×768, 1280×720, 768×1024, 390×844, and 360×640**. No horizontal overflow, clipped controls, header/hero overlap, or browser errors. It verified Find food results, expandable tool activity and its status/timing/error details, safe Markdown/XSS handling, Send and Enter, search Enter, and voice controls. Chat/tool events were mocked to avoid Gemini calls. Screenshots are in `%TEMP%\twiggy-frontend-after`.
+- Tool activity assertions verified that active calls stay visible, completed calls can be collapsed, and names, status, duration, and errors remain visible. Tracking assertions verified both the real-world estimate and the approximately 90-second demo timing note.
+- The regression initially failed because its test setup erased localStorage on every page reload and retained an obsolete native-dialog listener. Both test-harness issues were corrected; the app did not require another product change. The local API endpoint was unreachable from this workspace, so the same test was run successfully against the deployed Render API using synthetic accounts.
+- No Gemini calls were made and no changes were made to backend, database, APIs, MCP contracts, security rules, or business logic for this verification.
 
 ## Competition submission details
 

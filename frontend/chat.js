@@ -83,6 +83,7 @@ function completeToolActivity(execution) {
   } else errorNode?.remove();
   updateToolActivitySummary();
   event(`${execution.tool_name} · ${status} · ${Number(execution.duration_ms) || 0} ms`, status === "success");
+  if (status !== "success" && execution.error_code === "ORDER_BUDGET_LIMIT") window.showBasketBudgetWarning?.({ code: execution.error_code, message: execution.error });
   if (status === "success" && ["add_to_cart", "update_cart_item", "remove_cart_item", "clear_cart"].includes(execution.tool_name)) void refreshCart();
 }
 

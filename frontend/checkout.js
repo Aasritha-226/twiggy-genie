@@ -44,7 +44,9 @@ async function submitApproval() {
     approvalPreview = null;
     await window.finishOrder(result);
   } catch (error) {
-    status.textContent = error.message || "Approval failed. Please review the order and try again.";
+    status.textContent = window.showBasketBudgetWarning?.(error)
+      ? "The current order limit is shown in Basket."
+      : error.message || "Approval failed. Please review the order and try again.";
     status.classList.add("is-error");
     button.disabled = false;
     event("order approval · blocked", false);

@@ -119,6 +119,14 @@ async function main() {
     await page.getByText("Browser check", { exact: true }).last().waitFor();
     assert.equal(await page.locator(".chat-bubble.user-bubble").count(), 2, "chat Send and Enter should submit once each");
     assert.match(await activityPanel.locator(".chat-tool-error").innerText(), /MOCK_SEARCH_ERROR.*Mock search failed safely/s);
+    await page.evaluate(() => {
+      const row = addToolActivity("active_probe", "running");
+      pendingToolRows.set("active_probe", [row]);
+    });
+    assert.equal(await activityPanel.getAttribute("open"), "", "active tool calls should remain visible");
+    assert.match(await activityPanel.locator(".chat-tool-row").last().innerText(), /active probe[\s\S]*Running/);
+    await page.evaluate(() => completeToolActivity({ tool_name: "active_probe", status: "success", duration_ms: 23 }));
+    assert.match(await activityPanel.locator(".chat-tool-row").last().innerText(), /Complete.*23 ms/s);
     await page.locator("#voice-replies").click();
     assert.equal(await page.locator("#voice-replies").getAttribute("aria-pressed"), "true", "spoken reply control should toggle on");
     await page.locator("#voice-btn").click();

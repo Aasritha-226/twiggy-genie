@@ -27,7 +27,6 @@ async function placeThroughBrowser(page) {
   await page.waitForFunction(() => document.querySelector("#cart-count")?.textContent === "1");
   await page.locator("#preview-btn").click();
   await page.locator("#approve").waitFor();
-  page.once("dialog", dialog => dialog.accept());
   await page.locator("#approve").click();
   await page.locator("#approval-submit").click();
   await page.waitForFunction(() => document.querySelector(".order-tracking[data-status='PLACED']"), null, { timeout: 20_000 });
@@ -53,8 +52,11 @@ async function placeThroughBrowser(page) {
   });
   try {
     await page.addInitScript(token => {
-      localStorage.clear();
-      sessionStorage.clear();
+      if (!sessionStorage.getItem("tracking-regression-initialized")) {
+        localStorage.clear();
+        sessionStorage.clear();
+        sessionStorage.setItem("tracking-regression-initialized", "1");
+      }
       localStorage.setItem("genie-token", token);
     }, owner.token);
     await page.goto(`${base}/app/`, { waitUntil: "domcontentloaded" });

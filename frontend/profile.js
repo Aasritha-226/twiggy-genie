@@ -303,6 +303,7 @@ $("save-profile").onclick = async () => {
     const result = await api("/api/profile", { method: "PATCH", body: JSON.stringify({ diet: $("profile-diet").value, allergens, budget }) });
     state.profile = result.profile;
     fillPreferences(state.profile);
+    await refreshCart();
     message("Preferences saved. Recommendations will respect them.");
     event("profile preferences · saved");
   } catch (error) {
