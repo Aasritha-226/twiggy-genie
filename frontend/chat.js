@@ -3,7 +3,7 @@ const pendingToolRows = new Map();
 function renderSafeMarkdown(node, source) {
   // Escape every source character before adding a deliberately small set of
   // formatting tags. Raw HTML and link destinations are never interpreted.
-  const normalized = String(source).replace(/\\r?\\n/g, "\n");
+  const normalized = String(source).replace(/\\r\\n|\\n/g, "\n");
   const escaped = normalized.replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
   node.innerHTML = escaped
     .replace(/^### (.+)$/gm, "<strong>$1</strong>")
@@ -80,7 +80,7 @@ async function sendChat() {
     const response = await fetch(apiBase + "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${state.token}`, "X-Genie-Conversation-Id": state.conversationId },
-      body: JSON.stringify({ messages: state.chatMessages, recommendations: state.chatRecommendations }),
+      body: JSON.stringify({ messages: state.chatMessages, recommendations: state.chatRecommendations, ...(state.chatActiveConfirmationId ? { active_confirmation_id: state.chatActiveConfirmationId } : {}) }),
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
@@ -115,9 +115,11 @@ async function sendChat() {
             const ids = (part.result?.results || []).map(item => item.dish_id).filter(id => /^D\d{4}$/.test(id));
             if (ids.length) state.chatRecommendations = [{ arguments: part.arguments || {}, dish_ids: ids }];
           }
+          if (part.tool_name === "preview_order" && part.status === "success" && typeof part.result?.confirmation_id === "string") state.chatActiveConfirmationId = part.result.confirmation_id;
         } else if (kind === "evaluation-metrics") {
           window.genieLastChatMetrics = part;
         } else if (kind === "order-approval") {
+          if (["placed", "already_placed", "expired", "stale", "unavailable"].includes(part.status)) state.chatActiveConfirmationId = null;
           if (["placed", "already_placed"].includes(part.status) && typeof part.order_id === "string") {
             void refreshCart();
             const action = document.createElement("button");

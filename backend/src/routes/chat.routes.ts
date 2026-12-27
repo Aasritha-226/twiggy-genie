@@ -36,6 +36,7 @@ const recommendationSearchSchema = z.object({
 }).strict();
 const requestSchema = z.object({
   messages: z.array(messageSchema).min(1).max(30),
+  active_confirmation_id: z.string().uuid().optional(),
   recommendations: z.array(z.object({
     arguments: recommendationSearchSchema,
     dish_ids: z.array(z.string().regex(/^D\d{4}$/)).min(1).max(100),
@@ -118,11 +119,41 @@ router.post("/", requireAuth, limiter, async (req, res) => {
     const latestAssistantMessage = [...parsed.data.messages].reverse().find(message => message.role === "assistant")?.content ?? "";
     const explicitApproval = latestUserMessage && isExplicitOrderApproval(latestUserMessage);
     if (explicitApproval && (assistantRequestedOrderApproval(latestAssistantMessage) || assistantRequestedSeparateApproval(latestAssistantMessage))) {
-      const { data: pending, error: pendingError } = await supabase.from("order_confirmations")
-        .select("id,initial_approved_at,requires_extra_confirmation,expires_at,consumed_at,invalidated_at,created_at")
-        .eq("user_id", req.userId).is("consumed_at", null).is("invalidated_at", null)
-        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const { data: pending, error: pendingError } = parsed.data.active_confirmation_id
+        ? await supabase.from("order_confirmations")
+          .select("id,initial_approved_at,requires_extra_confirmation,expires_at,consumed_at,invalidated_at,order_id,created_at")
+          .eq("id", parsed.data.active_confirmation_id).eq("user_id", req.userId).maybeSingle()
+        : { data: null, error: null };
       if (pendingError) throw pendingError;
+      if (!pending || pending.consumed_at || pending.invalidated_at || new Date(pending.expires_at).getTime() <= Date.now()) {
+        let status: "stale" | "expired" | "unavailable" | "already_placed" = "unavailable";
+        let text = "I couldn't verify an active order preview for this conversation, so I did not place an order. Please review your basket and request a fresh preview.";
+        if (pending?.invalidated_at) {
+          status = "stale";
+          text = "Your basket changed after that preview, so I did not place the order. Please review the current basket and request a fresh preview.";
+        } else if (pending && new Date(pending.expires_at).getTime() <= Date.now() && !pending.consumed_at) {
+          status = "expired";
+          text = "That order preview expired, so I did not place the order. Please review a fresh preview from your current basket.";
+        } else if (pending?.consumed_at && pending.order_id) {
+          const { data: priorOrder, error: priorOrderError } = await supabase.from("orders")
+            .select("id").eq("user_id", req.userId).eq("id", pending.order_id).maybeSingle();
+          if (priorOrderError) throw priorOrderError;
+          if (priorOrder) {
+            status = "already_placed";
+            text = `That order is already placed. I haven't created another order. You can track order ID ${priorOrder.id}.`;
+          }
+        }
+        res.setHeader("Cache-Control", "no-store");
+        res.setHeader("X-Accel-Buffering", "no");
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Connection", "keep-alive");
+        res.flushHeaders();
+        res.write(`event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text })}\n\n`);
+        res.write(`event: order-approval\ndata: ${JSON.stringify({ status, ...(status === "already_placed" && pending?.order_id ? { order_id: pending.order_id } : {}) })}\n\n`);
+        res.write(`event: evaluation-metrics\ndata: ${JSON.stringify({ usage: { inputTokens: 0, outputTokens: 0 }, tool_calls: 0, latency_ms: Date.now() - startedAt })}\n\n`);
+        res.end();
+        return;
+      }
       if (pending) {
         const highStage = pending.initial_approved_at && pending.requires_extra_confirmation;
         const stageIsExplicit = highStage ? assistantRequestedSeparateApproval(latestAssistantMessage) : true;
@@ -132,11 +163,7 @@ router.post("/", requireAuth, limiter, async (req, res) => {
           res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
           res.setHeader("Connection", "keep-alive");
           res.flushHeaders();
-          if (new Date(pending.expires_at).getTime() <= Date.now()) {
-            const text = "That order preview expired, so I did not place the order. Please review a fresh preview from your current basket.";
-            res.write(`event: text-delta\ndata: ${JSON.stringify({ type: "text-delta", text })}\n\n`);
-            res.write(`event: order-approval\ndata: ${JSON.stringify({ status: "expired" })}\n\n`);
-          } else {
+          {
             const toolName = highStage ? "confirm_high_value_order" : "place_order";
             res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: toolName, arguments: { confirmation_id: pending.id } })}\n\n`);
             if (highStage) res.write(`event: mcp-start\ndata: ${JSON.stringify({ tool_name: "place_order", arguments: { confirmation_id: pending.id } })}\n\n`);
